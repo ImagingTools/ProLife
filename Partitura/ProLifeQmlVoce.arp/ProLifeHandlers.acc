@@ -264,6 +264,23 @@
                 </AttributeInfoMap>
             </Data>
         </Element>
+        <Element Id="GqlRequestHandler" PackageId="ImtServerGqlPck" ComponentId="GraphQLDemultiplexer">
+            <Data IsEnabled="true" Flags="0">
+                <AttributeInfoMap>
+                    <AttributeInfo Id="GqlRequestHandlers" Type="Reference[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>Demultiplexer</Value>
+                                <Value>Pages</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
+                    <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
+                </AttributeInfoMap>
+            </Data>
+        </Element>
         <Element Id="HardwareFilterableSelectController" PackageId="ImtServerGqlPck" ComponentId="FilterableSelectController">
             <Data IsEnabled="true" Flags="0">
                 <AttributeInfoMap>
@@ -660,6 +677,7 @@
     </ElementsList>
     <EmbeddedRegistriesList/>
     <ExportedInterfaces>
+        <Interface InterfaceId="imtgql::IGqlRequestHandler" ComponentId="GqlRequestHandler"/>
         <Interface InterfaceId="imtgql::IGqlRequestProvider" ComponentId="ApplicationHandlers"/>
         <Interface InterfaceId="imtrest::IRequestServlet" ComponentId="ApplicationHandlers"/>
         <Interface InterfaceId="istd::IPolymorphic" ComponentId="ApplicationHandlers"/>

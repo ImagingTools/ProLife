@@ -83,8 +83,8 @@ words of the user to the API names below before searching.
 | "Which licenses of customer X expire this quarter?" | List the licenses of the customer and compare `expiration` (`Licensing.md`) |
 | "Why can no license file be created for device Y?" | Read the device and its binding; check status `Finished`, MAC address, licenses of one product (`Devices.md`) |
 | "Add two licenses of product P to order Z" | Read the order, append two new `Software` lines, send the whole order (`Orders.md`) |
-| "Bind license L to device D" | Read the binding, append L, check the product of the licenses, update the binding (`Devices.md`) |
-| "Give the reseller's customer 5 of its 20 seats" | `SplitLicense` with the account of the customer (`Licensing.md`) |
+| "Bind license L to device D" | Check the device, the binding and the product of the licenses (`Devices.md`); the binding itself is changed in the client (page Hardware), the assistant explains the steps |
+| "Give the reseller's customer 5 of its 20 seats" | Explain the split (`Licensing.md`); splitting and revoking are done in the client |
 | "How many devices did we build per month this year?" | `GetHardwareCreationBarChart` with a time filter (`Analytics.md`) |
 | "Which configurations use component C, which is end of life?" | Read the component and the configurations by `componentIds` (`HardwareCatalog.md`) |
 | "Why does user U not see order O?" | Check his permissions and groups (`Permissions.md`) and the organization (`Organizations.md`) |

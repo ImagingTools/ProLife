@@ -1445,6 +1445,69 @@ static void FillProduct(imtlic::IProductInfo& productInfo){
 
 	productInfo.AddFeature("027f547b-06e7-495b-b98b-8bda688cf23d", *hardwareManagementFeatureInfo.GetPtr());
 
+	istd::TDelPtr<imtlic::CIdentifiableFeatureInfo> administrationFeatureInfo;
+	administrationFeatureInfo.SetPtr(new imtlic::CIdentifiableFeatureInfo);
+	administrationFeatureInfo->SetObjectUuid("6ad0e396-8d90-41a0-b0ab-78e1abf22ff3");
+	administrationFeatureInfo->SetFeatureId("Administration");
+	administrationFeatureInfo->SetFeatureName(QT_TRANSLATE_NOOP("Feature", "Administration"));
+	administrationFeatureInfo->SetFeatureDescription(QT_TRANSLATE_NOOP("Feature", "Provides access to the administration of ProLife in the organization."));
+	administrationFeatureInfo->SetOptional(false);
+	administrationFeatureInfo->SetIsPermission(true);
+
+	istd::TDelPtr<imtlic::CFeatureInfo> administrationAssistantFeatureInfo;
+	administrationAssistantFeatureInfo.SetPtr(new imtlic::CFeatureInfo);
+	administrationAssistantFeatureInfo->SetFeatureId("Assistant");
+	administrationAssistantFeatureInfo->SetFeatureName(QT_TRANSLATE_NOOP("Feature", "AI Assistant"));
+	administrationAssistantFeatureInfo->SetFeatureDescription(QT_TRANSLATE_NOOP("Feature", "Provides access to the AI assistant configuration of the organization."));
+	administrationAssistantFeatureInfo->SetOptional(false);
+	administrationAssistantFeatureInfo->SetIsPermission(true);
+
+	istd::TDelPtr<imtlic::CFeatureInfo> administrationAssistantViewPageFeatureInfo;
+	administrationAssistantViewPageFeatureInfo.SetPtr(new imtlic::CFeatureInfo);
+	administrationAssistantViewPageFeatureInfo->SetFeatureId("ViewPage");
+	administrationAssistantViewPageFeatureInfo->SetFeatureName(QT_TRANSLATE_NOOP("Feature", "View AI Assistant Page"));
+	administrationAssistantViewPageFeatureInfo->SetFeatureDescription(QT_TRANSLATE_NOOP("Feature", "Allows opening the AI assistant page of the administration."));
+	administrationAssistantViewPageFeatureInfo->SetOptional(false);
+	administrationAssistantViewPageFeatureInfo->SetIsPermission(true);
+	administrationAssistantViewPageFeatureInfo->SetRequirements(QByteArray("/Administration/Assistant/View").split(';'));
+
+	administrationAssistantFeatureInfo->InsertSubFeature(administrationAssistantViewPageFeatureInfo.PopPtr());
+
+	istd::TDelPtr<imtlic::CFeatureInfo> administrationAssistantViewFeatureInfo;
+	administrationAssistantViewFeatureInfo.SetPtr(new imtlic::CFeatureInfo);
+	administrationAssistantViewFeatureInfo->SetFeatureId("View");
+	administrationAssistantViewFeatureInfo->SetFeatureName(QT_TRANSLATE_NOOP("Feature", "View AI Assistant Configuration"));
+	administrationAssistantViewFeatureInfo->SetFeatureDescription(QT_TRANSLATE_NOOP("Feature", "Allows viewing the AI assistant configuration, without the API key."));
+	administrationAssistantViewFeatureInfo->SetOptional(false);
+	administrationAssistantViewFeatureInfo->SetIsPermission(true);
+
+	administrationAssistantFeatureInfo->InsertSubFeature(administrationAssistantViewFeatureInfo.PopPtr());
+
+	istd::TDelPtr<imtlic::CFeatureInfo> administrationAssistantEditFeatureInfo;
+	administrationAssistantEditFeatureInfo.SetPtr(new imtlic::CFeatureInfo);
+	administrationAssistantEditFeatureInfo->SetFeatureId("Edit");
+	administrationAssistantEditFeatureInfo->SetFeatureName(QT_TRANSLATE_NOOP("Feature", "Edit AI Assistant Configuration"));
+	administrationAssistantEditFeatureInfo->SetFeatureDescription(QT_TRANSLATE_NOOP("Feature", "Allows enabling the AI assistant and changing its provider, model and API key."));
+	administrationAssistantEditFeatureInfo->SetOptional(false);
+	administrationAssistantEditFeatureInfo->SetIsPermission(true);
+	administrationAssistantEditFeatureInfo->SetRequirements(QByteArray("/Administration/Assistant/View").split(';'));
+
+	administrationAssistantFeatureInfo->InsertSubFeature(administrationAssistantEditFeatureInfo.PopPtr());
+
+	istd::TDelPtr<imtlic::CFeatureInfo> administrationAssistantRollbackAnyFeatureInfo;
+	administrationAssistantRollbackAnyFeatureInfo.SetPtr(new imtlic::CFeatureInfo);
+	administrationAssistantRollbackAnyFeatureInfo->SetFeatureId("RollbackAny");
+	administrationAssistantRollbackAnyFeatureInfo->SetFeatureName(QT_TRANSLATE_NOOP("Feature", "Roll Back Changes of Other Users"));
+	administrationAssistantRollbackAnyFeatureInfo->SetFeatureDescription(QT_TRANSLATE_NOOP("Feature", "Allows listing and rolling back the changes other users confirmed with the AI assistant; every user can roll back the own ones."));
+	administrationAssistantRollbackAnyFeatureInfo->SetOptional(false);
+	administrationAssistantRollbackAnyFeatureInfo->SetIsPermission(true);
+
+	administrationAssistantFeatureInfo->InsertSubFeature(administrationAssistantRollbackAnyFeatureInfo.PopPtr());
+
+	administrationFeatureInfo->InsertSubFeature(administrationAssistantFeatureInfo.PopPtr());
+
+	productInfo.AddFeature("6ad0e396-8d90-41a0-b0ab-78e1abf22ff3", *administrationFeatureInfo.GetPtr());
+
 }
 
 

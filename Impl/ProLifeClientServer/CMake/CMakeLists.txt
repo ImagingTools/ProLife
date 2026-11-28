@@ -54,6 +54,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 	ImtCore::imtauthguiqml
 	ImtCore::imtlicguiqml
 	ImtCore::imtcolguiqml
+	ImtCore::imtassistguiqml
 )
 
 

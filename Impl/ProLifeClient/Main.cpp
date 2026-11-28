@@ -42,6 +42,7 @@ static void InitializeProLifeClientResources()
 	ImtCoreInitLicQmlResources();
 	ImtCoreInitDeskQmlResources();
 	ImtCoreInitNotifyQmlResources();
+	Q_INIT_RESOURCE(imtassistguiqml);
 
 	InitializeImtCoreStyle();
 }

@@ -59,5 +59,8 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 	ImtCore::imtdeskdb
 	ImtCore::imtdeskgql
 	ImtCore::imtchatgql
+	ImtCore::imtassist
+	ImtCore::imtassistgql
+	ImtCore::imtassistdb
 )
 

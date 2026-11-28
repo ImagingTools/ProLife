@@ -7,6 +7,7 @@ import imtauthgui 1.0
 import imtcontrols 1.0
 import imtguigql 1.0
 import imtnotifygui 1.0
+import imtassistgui 1.0
 import prolifeqml 1.0
 
 ApplicationMain {
@@ -18,12 +19,19 @@ ApplicationMain {
 
 	property GqlBasedNotificationApiClient notificationApiClient: GqlBasedNotificationApiClient {}
 
+	// The AI assistant: the button in the top panel, the side panel and the page "Assistant" of the administration
+	// appear while it is enabled for the organization.
+	GqlBasedAssistantController {
+		id: assistantController;
+	}
+
 	Component.onCompleted: {
 		NotificationTypeRegistry.registerRoute("SupportTicket", "Tickets/Ticket/{id}")
 		NotificationTypeRegistry.registerRoute("Tenant", "Tenants/Tenant/{id}")
 		NotificationTypeRegistry.registerRoute("TenantContract", "Tenants/Contract/{id}")
 		NotificationCenter.pageRoute = "Notifications"
 		NotificationCenter.apiClient = window.notificationApiClient
+		AssistantCenter.controller = assistantController
 	}
 
 	WebSocketConnectionChecker {
