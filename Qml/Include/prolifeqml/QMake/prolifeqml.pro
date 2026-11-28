@@ -25,6 +25,7 @@ copyToWebDir($$prolifedir/$$AUXINCLUDEDIR/GeneratedFiles/prolifesdl/SDL/1.0/QML/
 copyToWebDir($$prolifedir/$$AUXINCLUDEDIR/GeneratedFiles/prolifesdl/SDL/1.0/QML/prolifeLicensesSdl, $$buildwebdir/src/prolifeLicensesSdl)
 copyToWebDir($$prolifedir/$$AUXINCLUDEDIR/GeneratedFiles/prolifesdl/SDL/1.0/QML/prolifeOrdersSdl, $$buildwebdir/src/prolifeOrdersSdl)
 copyToWebDir($$prolifedir/$$AUXINCLUDEDIR/GeneratedFiles/prolifesdl/SDL/1.0/QML/prolifeWorkspaceSdl, $$buildwebdir/src/prolifeWorkspaceSdl)
+copyToWebDir($$prolifedir/$$AUXINCLUDEDIR/GeneratedFiles/prolifesdl/SDL/1.0/QML/prolifeCollectionExportSdl, $$buildwebdir/src/prolifeCollectionExportSdl)
 
 
 compyleWeb($$buildwebdir, "prolife")

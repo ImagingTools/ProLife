@@ -1,0 +1,35 @@
+schema {
+	query: Query
+	namespace: prolife
+	version: 1.0
+}
+
+import {
+	"../../../../ImtCore/Sdl/imtbase/1.0/ImtCollection.sdl"
+}
+
+## Export of a table: one row per document, all fields of the document as columns.
+input CollectionExportInput {
+	## ID of the collection behind the table, e.g. "Accounts", "Devices", "SoftwareProducts".
+	collectionId: ID!
+	## "xlsx" or "csv".
+	format: String!
+	## Filter and sorting of the table, as sent with the list query; offset and count are ignored,
+	## all documents that match the filter are exported.
+	viewParams: CollectionViewParams
+}
+
+type CollectionExportPayload {
+	## Suggested name of the file, with the extension of the format.
+	fileName: String!
+	mimeType: String!
+	## Content of the file, Base64 encoded.
+	data: String!
+	rowCount: Int!
+	## Set when the export stopped at the row limit of the server.
+	isTruncated: Bool
+}
+
+type Query {
+	ExportCollection (input: CollectionExportInput): CollectionExportPayload!
+}

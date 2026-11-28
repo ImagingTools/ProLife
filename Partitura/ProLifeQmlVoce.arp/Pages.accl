@@ -27,6 +27,12 @@
                 <Element ComponentName="SoftwareProductsPage" X="450" Y="225" Note=""/>
                 <Element ComponentName="HardwareModelsPage" X="650" Y="225" Note=""/>
                 <Element ComponentName="WorkspacePage" X="600" Y="400" Note=""/>
+                <Element ComponentName="CollectionExportController" X="1300" Y="75" Note=""/>
+                <Element ComponentName="ExportPermissionChecker" X="1300" Y="400" Note=""/>
+                <Element ComponentName="ExportAccountGroupFilter" X="1500" Y="225" Note=""/>
+                <Element ComponentName="ExportDeviceGroupFilter" X="1500" Y="300" Note=""/>
+                <Element ComponentName="ExportOrderGroupFilter" X="1500" Y="375" Note=""/>
+                <Element ComponentName="ExportSoftwareGroupFilter" X="1500" Y="450" Note=""/>
             </PositionMap>
             <EmbeddedRegistries/>
         </EmbededRegistry>

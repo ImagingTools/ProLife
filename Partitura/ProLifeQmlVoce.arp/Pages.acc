@@ -661,6 +661,126 @@
                             </AttributeInfoMap>
                         </Data>
                     </Element>
+                    <Element Id="CollectionExportController" PackageId="ProLifeGqlPck" ComponentId="CollectionExportController">
+                        <Data IsEnabled="true" Flags="0">
+                            <AttributeInfoMap>
+                                <AttributeInfo Id="AccountCollection" Type="Reference" ExportId="AccountRepository">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="AccountGroupFilterParamJoiner" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="ExportAccountGroupFilter"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="CommandIds" Type="Id[]" ExportId="">
+                                    <Data IsEnabled="true">
+                                        <Values>
+                                            <Value>ExportCollection</Value>
+                                        </Values>
+                                    </Data>
+                                </AttributeInfo>
+                                <AttributeInfo Id="DeviceCollection" Type="Reference" ExportId="DeviceRepository">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="DeviceGroupFilterParamJoiner" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="ExportDeviceGroupFilter"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="ExportPermissionChecker" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="ExportPermissionChecker"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="HardwareComponentCollection" Type="Reference" ExportId="HardwareComponentCollection">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="HardwareConfigurationCollection" Type="Reference" ExportId="HardwareConfigurationCollection">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="MaxRowCount" Type="Integer" ExportId="">
+                                    <Data IsEnabled="true" Value="100000"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="OrderCollection" Type="Reference" ExportId="OrderCollection">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="OrderGroupFilterParamJoiner" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="ExportOrderGroupFilter"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="SoftwareCollection" Type="Reference" ExportId="SoftwareRepository">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="SoftwareGroupFilterParamJoiner" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="ExportSoftwareGroupFilter"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="UserActionManager" Type="Reference" ExportId="UserActionManager">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                            </AttributeInfoMap>
+                        </Data>
+                    </Element>
+                    <Element Id="ExportAccountGroupFilter" PackageId="ProLifeGqlPck" ComponentId="GroupFilterParamJoiner">
+                        <Data IsEnabled="true" Flags="0">
+                            <AttributeInfoMap>
+                                <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="PermissionChecker" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="ExportPermissionChecker"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="PermissionId" Type="Id" ExportId="">
+                                    <Data IsEnabled="true" Value="/AccountManagement/ViewAll"/>
+                                </AttributeInfo>
+                            </AttributeInfoMap>
+                        </Data>
+                    </Element>
+                    <Element Id="ExportDeviceGroupFilter" PackageId="ProLifeGqlPck" ComponentId="GroupFilterParamJoiner">
+                        <Data IsEnabled="true" Flags="0">
+                            <AttributeInfoMap>
+                                <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="PermissionChecker" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="ExportPermissionChecker"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="PermissionId" Type="Id" ExportId="">
+                                    <Data IsEnabled="true" Value="/SensorManagement/ViewAll"/>
+                                </AttributeInfo>
+                            </AttributeInfoMap>
+                        </Data>
+                    </Element>
+                    <Element Id="ExportOrderGroupFilter" PackageId="ProLifeGqlPck" ComponentId="GroupFilterParamJoiner">
+                        <Data IsEnabled="true" Flags="0">
+                            <AttributeInfoMap>
+                                <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="PermissionChecker" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="ExportPermissionChecker"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="PermissionId" Type="Id" ExportId="">
+                                    <Data IsEnabled="true" Value="/OrderManagement/ViewAll"/>
+                                </AttributeInfo>
+                            </AttributeInfoMap>
+                        </Data>
+                    </Element>
+                    <Element Id="ExportPermissionChecker" PackageId="ImtAuthPck" ComponentId="CheckPermissionOr">
+                        <Data IsEnabled="true" Flags="0">
+                            <AttributeInfoMap/>
+                        </Data>
+                    </Element>
+                    <Element Id="ExportSoftwareGroupFilter" PackageId="ProLifeGqlPck" ComponentId="GroupFilterParamJoiner">
+                        <Data IsEnabled="true" Flags="0">
+                            <AttributeInfoMap>
+                                <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="PermissionChecker" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="ExportPermissionChecker"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="PermissionId" Type="Id" ExportId="">
+                                    <Data IsEnabled="true" Value="/LicenseManagement/ViewAll"/>
+                                </AttributeInfo>
+                            </AttributeInfoMap>
+                        </Data>
+                    </Element>
                     <Element Id="Demultiplexer" PackageId="ImtServerGqlPck" ComponentId="GraphQLDemultiplexer">
                         <Data IsEnabled="true" Flags="0">
                             <AttributeInfoMap>
@@ -679,6 +799,7 @@
                                             <Value>HardwareComponentsPage</Value>
                                             <Value>HardwareConfigurationsPage</Value>
                                             <Value>HardwareVendorsPage</Value>
+                                            <Value>CollectionExportController</Value>
                                         </Values>
                                     </Data>
                                 </AttributeInfo>
