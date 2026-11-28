@@ -1504,6 +1504,16 @@ static void FillProduct(imtlic::IProductInfo& productInfo){
 
 	administrationAssistantFeatureInfo->InsertSubFeature(administrationAssistantRollbackAnyFeatureInfo.PopPtr());
 
+	istd::TDelPtr<imtlic::CFeatureInfo> administrationAssistantUseMcpFeatureInfo;
+	administrationAssistantUseMcpFeatureInfo.SetPtr(new imtlic::CFeatureInfo);
+	administrationAssistantUseMcpFeatureInfo->SetFeatureId("UseMcp");
+	administrationAssistantUseMcpFeatureInfo->SetFeatureName(QT_TRANSLATE_NOOP("Feature", "Use the MCP Endpoint"));
+	administrationAssistantUseMcpFeatureInfo->SetFeatureDescription(QT_TRANSLATE_NOOP("Feature", "Allows external AI clients (e.g. Claude) to call the assistant actions, such as the data import, with a personal access token of the user."));
+	administrationAssistantUseMcpFeatureInfo->SetOptional(false);
+	administrationAssistantUseMcpFeatureInfo->SetIsPermission(true);
+
+	administrationAssistantFeatureInfo->InsertSubFeature(administrationAssistantUseMcpFeatureInfo.PopPtr());
+
 	administrationFeatureInfo->InsertSubFeature(administrationAssistantFeatureInfo.PopPtr());
 
 	productInfo.AddFeature("6ad0e396-8d90-41a0-b0ab-78e1abf22ff3", *administrationFeatureInfo.GetPtr());

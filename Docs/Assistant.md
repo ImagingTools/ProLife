@@ -32,8 +32,19 @@ rejects the whole plan. The steps run in order and stop at the first failure; ap
 automatically. The server checks the permission of every changed field, so a plan that changes a field the user
 may not change is refused ("No permission to change: ...").
 
-The assistant does not create or remove documents, bind or unbind licenses, create license files, transfer
-licenses, split or revoke licenses, or share documents: these stay in the client.
+Apart from the data import (below), the assistant does not create or remove documents, bind or unbind licenses,
+create license files, transfer licenses, split or revoke licenses, or share documents: these stay in the client.
+
+**Importing data from another system:** the action `prolife.importData` imports customers, devices and licenses
+from an ERP, a CRM or a spreadsheet in batches of at most 300 records. The assistant maps the source data to its
+fields; records are matched by Customer-ID, serial number and license number, so nothing is duplicated. Devices
+and licenses get their customer through an import order per customer (`IMP-<SOURCE>-<Customer-ID>`); unknown
+models and software products are created as "[Imported] <name>" placeholders in the catalog. Each batch is one
+document action and can be rolled back. Details: [Knowledge/Import.md](Knowledge/Import.md).
+
+**MCP:** customers can connect their own AI client (Claude Code, Claude Desktop) to ProLife and use the same
+actions, e.g. for the import, with a personal access token and the permission `/Administration/Assistant/UseMcp`.
+Setup: [Mcp.md](Mcp.md).
 
 **Undoing a change:** every confirmed change is recorded as a document action. Ask the assistant to undo it
 ("undo the last change", "roll back the change of order PO-1"); it shows what will be restored and applies the
@@ -47,7 +58,7 @@ kept 90 days.
 Permissions (below `/Administration/Assistant`): `ViewPage` opens the page, `View` reads the configuration
 (without the key), `Edit` changes it, `RollbackAny` rolls back the changes of other users. New organizations
 have them in their permission scope; for an existing organization the system administrator adds them to its
-scope.
+scope. `UseMcp` allows connecting an external AI client; it is never in the default scope.
 
 ## For the operator of the server
 
@@ -56,9 +67,12 @@ scope.
 | `Partitura/ProLifeQmlVoce.arp/ProLifeServerBase.acc` | Element `Assistant` (`ImtAssistVoce/TenantAssistant`); its GraphQL handlers `Assistant/AssistantController` and `Assistant/ConfigurationController` are in `ExternRequestHandlers` of `ProLifeHandlers`; the actions use `ProLifeHandlers` with the context of the user. Element `AssistantSecretProtector` protects the API keys |
 | `ProLifeServerBase.acc` | `AssistantConfigurationRepository` (`ImtAssistVoce/AssistantConfigurationSqlRepository`): table `AssistantConfigurations`, created automatically |
 | `ProLifeServerBase.acc` | `DocumentActionJournal` (`ImtDatabasePck/DocumentActionJournal` with `PostgresXPathExtractor`): tables `DocumentActions` and `DocumentActionEntries`, created with the first document action |
-| `Assistant`: `RollbackCollections`, `RollbackDelegates`, `RollbackEditPermissions`, `RollbackRemovePermissions` | The repositories of accounts, orders, devices and licenses with their document delegates; restoring needs `Revisions/Restore`, removing a created document `Edit/Remove` of the area |
+| `Assistant`: `RollbackCollections`, `RollbackDelegates`, `RollbackEditPermissions`, `RollbackRemovePermissions` | The repositories of accounts, orders, devices and licenses and of the catalog (products, license definitions, hardware configurations, for the placeholders of the import) with their document delegates; restoring needs `Revisions/Restore`, removing a created document `Edit/Remove` of the area |
+| `ProLifeServerBase.acc`: element `ImportDataAction` (`ProLifeGqlPck/ImportDataAction`, `Include/prolifegql/CImportDataActionComp`) | The action `prolife.importData`, in `ProductActions` of `Assistant`; it writes through `ProLifeHandlers` into the `DocumentActionJournal`. Attribute `OrderDescription` (default "Import from %1") |
+| `Assistant`: `McpContextCreator`, `ApplicationInfo`; `ExternalHttpRequestHandlers` of `ProLifeHandlers` (exported from `ApplicationHandlers`) | The MCP endpoint `ProLife/mcp` (`Assistant/McpServlet`); tokens are checked by `AuthorizableServerFramework/AuthenticationManager` |
 | `Partitura/ProLifeQmlVoce.arp/ProLifeHandlers.acc` | Element `GqlRequestHandler`: one GraphQL handler for all commands of ProLife (the external handlers and the pages), exported as `imtgql::IGqlRequestHandler` for the actions of the assistant |
-| `Impl/ProLifeServer/ProLifeFeatures.h` | Permissions `/Administration/Assistant/{ViewPage,View,Edit,RollbackAny}` |
+| `Impl/ProLifeServer/ProLifeFeatures.h` | Permissions `/Administration/Assistant/{ViewPage,View,Edit,RollbackAny,UseMcp}` |
+| `Tests/AssistantImportTest` | Tests of the import against a fake of the GraphQL API of ProLife |
 | `Qml/Include/prolifeqml/ProLifeMain.qml` | `AssistantCenter.controller` |
 | `Impl/ProLifeServer/ProLifeServer.qrc`, `Impl/ProLifeServerTest/ProLifeServerTest.qrc` | Knowledge (`:/AssistantKnowledge/ProLife`: `Docs/Knowledge/*.md` and this page) and the SDL files of ProLife (`:/AssistantApi/prolife`); with the knowledge and the schemas of ImtCore (`:/AssistantKnowledge/ImtCore`, `:/AssistantApi`) |
 | `Assistant`: `AllowedQueries`, `AllowedMutations` | What the assistant may call. Extend the lists to give it more functions; commands of authentication and secret fields stay closed |

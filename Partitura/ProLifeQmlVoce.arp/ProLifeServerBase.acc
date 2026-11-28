@@ -83,6 +83,9 @@
                             </Values>
                         </Data>
                     </AttributeInfo>
+                    <AttributeInfo Id="ApplicationInfo" Type="Reference" ExportId="ApplicationInfo">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
                     <AttributeInfo Id="ConfigurationCollection" Type="Reference" ExportId="">
                         <Data IsEnabled="true" Value="AssistantConfigurationRepository"/>
                     </AttributeInfo>
@@ -100,6 +103,16 @@
                     <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
                         <Data IsEnabled="false"/>
                     </AttributeInfo>
+                    <AttributeInfo Id="McpContextCreator" Type="Reference" ExportId="">
+                        <Data IsEnabled="true" Value="AuthorizableServerFramework/AuthenticationManager"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="ProductActions" Type="Reference[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>ImportDataAction</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
                     <AttributeInfo Id="RequestHandlers" Type="Reference[]" ExportId="">
                         <Data IsEnabled="true">
                             <Values>
@@ -114,6 +127,9 @@
                                 <Value>Repositories/OrderSqlRepository</Value>
                                 <Value>Repositories/DeviceSqlRepository</Value>
                                 <Value>Repositories/SoftwareSqlRepository</Value>
+                                <Value>LicensingRepositories/ProductRepository</Value>
+                                <Value>LicensingRepositories/LicenseSqlRepository</Value>
+                                <Value>HardwareConfigurationRepository</Value>
                             </Values>
                         </Data>
                     </AttributeInfo>
@@ -124,6 +140,9 @@
                                 <Value>Repositories/OrderDatabaseDelegate</Value>
                                 <Value>Repositories/DeviceDatabaseDelegate</Value>
                                 <Value>Repositories/SoftwareProductDatabaseDelegate</Value>
+                                <Value>LicensingRepositories/ProductDatabaseDelegate</Value>
+                                <Value>LicensingRepositories/LicenseDatabaseDelegate</Value>
+                                <Value>HardwareConfigurationRepository/HardwareConfigurationDatabaseDocumentDelegate</Value>
                             </Values>
                         </Data>
                     </AttributeInfo>
@@ -134,6 +153,9 @@
                                 <Value>/OrderManagement/Revisions/Restore</Value>
                                 <Value>/SensorManagement/Revisions/Restore</Value>
                                 <Value>/LicenseManagement/Revisions/Restore</Value>
+                                <Value>/ProductManagement/Revisions/Restore</Value>
+                                <Value>/LicenseDefinitionManagement/Revisions/Restore</Value>
+                                <Value>/HardwareManagement/Revisions/Restore</Value>
                             </Values>
                         </Data>
                     </AttributeInfo>
@@ -144,6 +166,9 @@
                                 <Value>/OrderManagement/Edit/Remove</Value>
                                 <Value>/SensorManagement/Edit/Remove</Value>
                                 <Value>/LicenseManagement/Edit/Remove</Value>
+                                <Value>/ProductManagement/Edit/Remove</Value>
+                                <Value>/LicenseDefinitionManagement/Edit/Remove</Value>
+                                <Value>/HardwareManagement/Edit/Remove</Value>
                             </Values>
                         </Data>
                     </AttributeInfo>
@@ -603,6 +628,25 @@
                 </AttributeInfoMap>
             </Data>
         </Element>
+        <Element Id="ImportDataAction" PackageId="ProLifeGqlPck" ComponentId="ImportDataAction">
+            <Data IsEnabled="true" Flags="0">
+                <AttributeInfoMap>
+                    <AttributeInfo Id="DocumentActionJournal" Type="Reference" ExportId="">
+                        <Data IsEnabled="true" Value="DocumentActionJournal"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="RequestHandlers" Type="Reference[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>ProLifeHandlers</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
+                </AttributeInfoMap>
+            </Data>
+        </Element>
         <Element Id="LicensingRepositories" PackageId="ProLifeVoce" ComponentId="LicensingRepositories">
             <Data IsEnabled="true" Flags="0">
                 <AttributeInfoMap>
@@ -759,6 +803,13 @@
                                 <Value>HardwareComponentDocumentService</Value>
                                 <Value>Assistant/AssistantController</Value>
                                 <Value>Assistant/ConfigurationController</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
+                    <AttributeInfo Id="ExternalHttpRequestHandlers" Type="Reference[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>Assistant/McpServlet</Value>
                             </Values>
                         </Data>
                     </AttributeInfo>

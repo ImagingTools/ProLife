@@ -8,6 +8,8 @@ include(${ACFDIR}/Config/CMake/DeployQt.cmake)
 target_link_libraries(${PROJECT_NAME} PRIVATE
 	prolifegql
 	prolifedata
+	ImtCore::imtassistgql
+	ImtCore::imtassist
 	ImtCore::imtservergql
 	ImtCore::imtgql
 	ImtCore::imtauth
