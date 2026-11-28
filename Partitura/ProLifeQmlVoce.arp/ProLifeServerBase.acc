@@ -28,6 +28,183 @@
                 </AttributeInfoMap>
             </Data>
         </Element>
+        <Element Id="Assistant" PackageId="ImtAssistVoce" ComponentId="TenantAssistant">
+            <Data IsEnabled="true" Flags="0">
+                <AttributeInfoMap>
+                    <AttributeInfo Id="AllowedMutations" Type="Id[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>AccountUpdate</Value>
+                                <Value>OrderUpdate</Value>
+                                <Value>DeviceUpdate</Value>
+                                <Value>SoftwareProductUpdate</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
+                    <AttributeInfo Id="AllowedQueries" Type="Id[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>AccountsList</Value>
+                                <Value>AccountItem</Value>
+                                <Value>OrdersList</Value>
+                                <Value>OrderItem</Value>
+                                <Value>DevicesList</Value>
+                                <Value>DeviceItem</Value>
+                                <Value>GetDeviceBinding</Value>
+                                <Value>SoftwareProductsList</Value>
+                                <Value>SoftwareProductItem</Value>
+                                <Value>ChildLicensesList</Value>
+                                <Value>ProductsList</Value>
+                                <Value>ProductItem</Value>
+                                <Value>FeaturesList</Value>
+                                <Value>GetFeatureItem</Value>
+                                <Value>HardwareComponentsList</Value>
+                                <Value>GetHardwareComponentItem</Value>
+                                <Value>HardwareConfigurationsList</Value>
+                                <Value>GetHardwareConfigurationItem</Value>
+                                <Value>GetTotalSummaryInfo</Value>
+                                <Value>GetHardwareStatusInfo</Value>
+                                <Value>GetSoftwareUsedBarChart</Value>
+                                <Value>GetSoftwareUsedPieChart</Value>
+                                <Value>GetHardwareUsedBarChart</Value>
+                                <Value>GetHardwareUsedPieChart</Value>
+                                <Value>GetHardwareCustomerPieChart</Value>
+                                <Value>GetSoftwareCustomerPieChart</Value>
+                                <Value>GetHardwareConfigurationPieChart</Value>
+                                <Value>GetSoftwareCreationBarChart</Value>
+                                <Value>GetHardwareCreationBarChart</Value>
+                                <Value>GetOrderCreationLineChart</Value>
+                                <Value>UsersList</Value>
+                                <Value>UserItem</Value>
+                                <Value>GroupsList</Value>
+                                <Value>GroupItem</Value>
+                                <Value>RolesList</Value>
+                                <Value>RoleItem</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
+                    <AttributeInfo Id="ApplicationInfo" Type="Reference" ExportId="ApplicationInfo">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="ConfigurationCollection" Type="Reference" ExportId="">
+                        <Data IsEnabled="true" Value="AssistantConfigurationRepository"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="DocumentActionJournal" Type="Reference" ExportId="">
+                        <Data IsEnabled="true" Value="DocumentActionJournal"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="KnowledgeDocuments" Type="String[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>:/AssistantKnowledge/ImtCore</Value>
+                                <Value>:/AssistantKnowledge/ProLife</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
+                    <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="McpContextCreator" Type="Reference" ExportId="">
+                        <Data IsEnabled="true" Value="AuthorizableServerFramework/AuthenticationManager"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="ProductActions" Type="Reference[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>ImportDataAction</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
+                    <AttributeInfo Id="RequestHandlers" Type="Reference[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>ProLifeHandlers</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
+                    <AttributeInfo Id="RollbackCollections" Type="Reference[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>Repositories/AccountSqlRepository</Value>
+                                <Value>Repositories/OrderSqlRepository</Value>
+                                <Value>Repositories/DeviceSqlRepository</Value>
+                                <Value>Repositories/SoftwareSqlRepository</Value>
+                                <Value>LicensingRepositories/ProductRepository</Value>
+                                <Value>LicensingRepositories/LicenseSqlRepository</Value>
+                                <Value>HardwareConfigurationRepository</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
+                    <AttributeInfo Id="RollbackDelegates" Type="Reference[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>Repositories/AccountDatabaseDelegate</Value>
+                                <Value>Repositories/OrderDatabaseDelegate</Value>
+                                <Value>Repositories/DeviceDatabaseDelegate</Value>
+                                <Value>Repositories/SoftwareProductDatabaseDelegate</Value>
+                                <Value>LicensingRepositories/ProductDatabaseDelegate</Value>
+                                <Value>LicensingRepositories/LicenseDatabaseDelegate</Value>
+                                <Value>HardwareConfigurationRepository/HardwareConfigurationDatabaseDocumentDelegate</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
+                    <AttributeInfo Id="RollbackEditPermissions" Type="Id[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>/AccountManagement/Revisions/Restore</Value>
+                                <Value>/OrderManagement/Revisions/Restore</Value>
+                                <Value>/SensorManagement/Revisions/Restore</Value>
+                                <Value>/LicenseManagement/Revisions/Restore</Value>
+                                <Value>/ProductManagement/Revisions/Restore</Value>
+                                <Value>/LicenseDefinitionManagement/Revisions/Restore</Value>
+                                <Value>/HardwareManagement/Revisions/Restore</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
+                    <AttributeInfo Id="RollbackRemovePermissions" Type="Id[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>/AccountManagement/Edit/Remove</Value>
+                                <Value>/OrderManagement/Edit/Remove</Value>
+                                <Value>/SensorManagement/Edit/Remove</Value>
+                                <Value>/LicenseManagement/Edit/Remove</Value>
+                                <Value>/ProductManagement/Edit/Remove</Value>
+                                <Value>/LicenseDefinitionManagement/Edit/Remove</Value>
+                                <Value>/HardwareManagement/Edit/Remove</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
+                    <AttributeInfo Id="SecretProtector" Type="Reference" ExportId="">
+                        <Data IsEnabled="true" Value="AssistantSecretProtector"/>
+                    </AttributeInfo>
+                </AttributeInfoMap>
+            </Data>
+        </Element>
+        <Element Id="AssistantConfigurationRepository" PackageId="ImtAssistVoce" ComponentId="AssistantConfigurationSqlRepository">
+            <Data IsEnabled="true" Flags="0">
+                <AttributeInfoMap>
+                    <AttributeInfo Id="DatabaseEngine" Type="Reference" ExportId="">
+                        <Data IsEnabled="true" Value="DatabaseEngine"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="TracingConfiguration" Type="Reference" ExportId="">
+                        <Data IsEnabled="true" Value="ProLifeServerSettings/TracingConfiguration"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="VersionInfo" Type="Reference" ExportId="VersionInfo">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
+                </AttributeInfoMap>
+            </Data>
+        </Element>
+        <Element Id="AssistantSecretProtector" PackageId="ImtCryptPck" ComponentId="SystemSecretProtector">
+            <Data IsEnabled="true" Flags="0">
+                <AttributeInfoMap>
+                    <AttributeInfo Id="MachineScope" Type="Boolean" ExportId="">
+                        <Data IsEnabled="true" Value="false"/>
+                    </AttributeInfo>
+                </AttributeInfoMap>
+            </Data>
+        </Element>
         <Element Id="AuthorizableServerFramework" PackageId="ImtHttpServerVoce" ComponentId="AuthorizableServerFramework">
             <Data IsEnabled="true" Flags="0">
                 <AttributeInfoMap>
@@ -376,6 +553,26 @@
                 </AttributeInfoMap>
             </Data>
         </Element>
+        <Element Id="DocumentActionJournal" PackageId="ImtDatabasePck" ComponentId="DocumentActionJournal">
+            <Data IsEnabled="true" Flags="0">
+                <AttributeInfoMap>
+                    <AttributeInfo Id="DatabaseEngine" Type="Reference" ExportId="">
+                        <Data IsEnabled="true" Value="DatabaseEngine"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="SqlJsonXPathExtractor" Type="Reference" ExportId="">
+                        <Data IsEnabled="true" Value="DocumentActionJournalXPathExtractor"/>
+                    </AttributeInfo>
+                </AttributeInfoMap>
+            </Data>
+        </Element>
+        <Element Id="DocumentActionJournalXPathExtractor" PackageId="ImtDatabasePck" ComponentId="PostgresXPathExtractor">
+            <Data IsEnabled="true" Flags="0">
+                <AttributeInfoMap/>
+            </Data>
+        </Element>
         <Element Id="GroupsModelUpdateBridge" PackageId="ImtCorePck" ComponentId="ModelUpdateBridge">
             <Data IsEnabled="true" Flags="0">
                 <AttributeInfoMap>
@@ -427,6 +624,25 @@
                     </AttributeInfo>
                     <AttributeInfo Id="VersionInfo" Type="Reference" ExportId="VersionInfo">
                         <Data IsEnabled="false"/>
+                    </AttributeInfo>
+                </AttributeInfoMap>
+            </Data>
+        </Element>
+        <Element Id="ImportDataAction" PackageId="ProLifeGqlPck" ComponentId="ImportDataAction">
+            <Data IsEnabled="true" Flags="0">
+                <AttributeInfoMap>
+                    <AttributeInfo Id="DocumentActionJournal" Type="Reference" ExportId="">
+                        <Data IsEnabled="true" Value="DocumentActionJournal"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="RequestHandlers" Type="Reference[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>ProLifeHandlers</Value>
+                            </Values>
+                        </Data>
                     </AttributeInfo>
                 </AttributeInfoMap>
             </Data>
@@ -585,6 +801,15 @@
                                 <Value>ProductDocumentService</Value>
                                 <Value>HardwareConfigurationDocumentService</Value>
                                 <Value>HardwareComponentDocumentService</Value>
+                                <Value>Assistant/AssistantController</Value>
+                                <Value>Assistant/ConfigurationController</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
+                    <AttributeInfo Id="ExternalHttpRequestHandlers" Type="Reference[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>Assistant/McpServlet</Value>
                             </Values>
                         </Data>
                     </AttributeInfo>

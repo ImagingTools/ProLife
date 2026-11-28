@@ -70,6 +70,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 	ImtCore::imtlicguiqml
 	ImtCore::imtdeskguiqml
 	ImtCore::imtnotifyguiqml
+	ImtCore::imtassistguiqml
 	Qt${QT_VERSION_MAJOR}::QuickControls2
 )
 

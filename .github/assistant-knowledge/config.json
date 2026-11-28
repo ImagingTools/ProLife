@@ -1,0 +1,30 @@
+{
+	"editableDir": "Docs/Knowledge",
+	"blocks": [
+		{
+			"prefix": "/AssistantKnowledge/ProLife",
+			"directories": [
+				{
+					"path": "Docs/Knowledge",
+					"suffix": ".md"
+				}
+			],
+			"extraFiles": {
+				"Assistant.md": "Docs/Assistant.md"
+			}
+		},
+		{
+			"prefix": "/AssistantApi/prolife",
+			"directories": [
+				{
+					"path": "Sdl/prolife/1.0",
+					"suffix": ".sdl"
+				}
+			]
+		}
+	],
+	"qrcFiles": [
+		"Impl/ProLifeServer/ProLifeServer.qrc",
+		"Impl/ProLifeServerTest/ProLifeServerTest.qrc"
+	]
+}

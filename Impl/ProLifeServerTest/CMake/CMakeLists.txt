@@ -60,4 +60,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 	ImtCore::imtdeskgql
 	ImtCore::imtchatgql
 	ImtCore::imtlicguiqml
+	ImtCore::imtassist
+	ImtCore::imtassistgql
+	ImtCore::imtassistdb
 )

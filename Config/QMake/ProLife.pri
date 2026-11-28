@@ -22,3 +22,4 @@ LIBS += -L$(IMTCOREDIR)/Lib/$$COMPILER_DIR -limtbase -limtmail -limtgui -limtaut
 LIBS += -L$(IMTCOREDIR)/Lib/$$COMPILER_DIR -limtlicgql -limtguigql -limtgql -limtauthgql -limtauthdb -limtcom -limtapp -limtclientgql -limtservice -limtlog -limtguiqml -limtcolguiqml -limtdocguiqml -limtcontrolsqml -limtauthguiqml -limtguigqlqml -limtlicguiqml -limtcol -limtbasesdl -limtcolorsdl -limtlicsdl
 LIBS += -L$(PROLIFEDIR)/Lib/$$COMPILER_DIR -lprolifeqml -lprolifestyle -lProLifeLoc -lprolifedata -lprolifedb -lprolifegql -lprolifesdl
 LIBS += -L$(IMTCOREDIR)/Lib/$$COMPILER_DIR -limtappsdl -limtauthsdl -lImtCoreLoc -limtservergql -limtserverapp
+LIBS += -L$(IMTCOREDIR)/Lib/$$COMPILER_DIR -limtassist -limtassistgql -limtassistdb -limtassistguiqml

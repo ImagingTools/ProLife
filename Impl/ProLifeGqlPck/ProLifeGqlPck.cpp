@@ -170,6 +170,12 @@ I_EXPORT_COMPONENT(
 		"Selectable Item Info Provider Filterable Select");
 
 
+I_EXPORT_COMPONENT(
+		ImportDataAction,
+		"Assistant action prolife.importData: imports customers, devices and licenses from another system",
+		"Assistant Import Customers Devices Licenses MCP");
+
+
 } // namespace ProLifeGqlPck
 
 

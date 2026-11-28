@@ -10,6 +10,7 @@
 // ProLife includes
 #include <GeneratedFiles/ProLifeServer/CProLifeServer.h>
 #include "ProLifeFeatures.h"
+#include "SensitiveLogMasking.h"
 
 
 static void InitializeProLifeServerResources()
@@ -25,6 +26,11 @@ static void InitializeProLifeServerResources()
 	InitializeImtCoreAuthorizableServer();
 	ImtCoreInitDeskSqlResources();
 
+	// AI assistant: SQL scripts of the configurations, API catalog and knowledge of ImtCore and ProLife
+	Q_INIT_RESOURCE(imtassistdb);
+	Q_INIT_RESOURCE(imtassistgql);
+	Q_INIT_RESOURCE(ProLifeServer);
+
 	ImtCoreInitStyleResources();
 	ImtCoreInitAuthStyleResources();
 	ImtCoreInitLicStyleResources();
@@ -33,6 +39,8 @@ static void InitializeProLifeServerResources()
 
 int main(int argc, char *argv[])
 {
+	prolife::InstallSensitiveLogMasking();
+
 	InitializeProLifeServerResources();
 
 	CProLifeServer instance;

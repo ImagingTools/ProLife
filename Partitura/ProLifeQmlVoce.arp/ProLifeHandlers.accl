@@ -26,6 +26,7 @@
         <Element ComponentName="SoftwareIdRepresentationController" X="1425" Y="225" Note=""/>
         <Element ComponentName="SoftwareItemInfoProvider" X="1200" Y="425" Note=""/>
         <Element ComponentName="UserGroupParamsSetJoiner" X="975" Y="75" Note=""/>
+        <Element ComponentName="GqlRequestHandler" X="0" Y="1200" Note=""/>
     </PositionMap>
     <EmbeddedRegistries/>
 </Acf>

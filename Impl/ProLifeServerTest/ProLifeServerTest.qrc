@@ -1,0 +1,27 @@
+<RCC>
+    <qresource prefix="/AssistantKnowledge/ProLife">
+        <file alias="Analytics.md">../../Docs/Knowledge/Analytics.md</file>
+        <file alias="Assistant.md">../../Docs/Assistant.md</file>
+        <file alias="Customers.md">../../Docs/Knowledge/Customers.md</file>
+        <file alias="Devices.md">../../Docs/Knowledge/Devices.md</file>
+        <file alias="HardwareCatalog.md">../../Docs/Knowledge/HardwareCatalog.md</file>
+        <file alias="Import.md">../../Docs/Knowledge/Import.md</file>
+        <file alias="Licensing.md">../../Docs/Knowledge/Licensing.md</file>
+        <file alias="Orders.md">../../Docs/Knowledge/Orders.md</file>
+        <file alias="Organizations.md">../../Docs/Knowledge/Organizations.md</file>
+        <file alias="Permissions.md">../../Docs/Knowledge/Permissions.md</file>
+        <file alias="ProLife.md">../../Docs/Knowledge/ProLife.md</file>
+    </qresource>
+    <qresource prefix="/AssistantApi/prolife">
+        <file alias="Accounts.sdl">../../Sdl/prolife/1.0/Accounts.sdl</file>
+        <file alias="DeviceCollectionDocumentService.sdl">../../Sdl/prolife/1.0/DeviceCollectionDocumentService.sdl</file>
+        <file alias="HardwareComponentCollectionDocumentService.sdl">../../Sdl/prolife/1.0/HardwareComponentCollectionDocumentService.sdl</file>
+        <file alias="HardwareComponents.sdl">../../Sdl/prolife/1.0/HardwareComponents.sdl</file>
+        <file alias="HardwareConfigurationCollectionDocumentService.sdl">../../Sdl/prolife/1.0/HardwareConfigurationCollectionDocumentService.sdl</file>
+        <file alias="HardwareConfigurations.sdl">../../Sdl/prolife/1.0/HardwareConfigurations.sdl</file>
+        <file alias="Licenses.sdl">../../Sdl/prolife/1.0/Licenses.sdl</file>
+        <file alias="Orders.sdl">../../Sdl/prolife/1.0/Orders.sdl</file>
+        <file alias="Sensors.sdl">../../Sdl/prolife/1.0/Sensors.sdl</file>
+        <file alias="Workspace.sdl">../../Sdl/prolife/1.0/Workspace.sdl</file>
+    </qresource>
+</RCC>

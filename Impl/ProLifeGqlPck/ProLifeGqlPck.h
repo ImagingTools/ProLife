@@ -18,6 +18,7 @@
 #include <prolifegql/CCustomerCollectionControllerComp.h>
 #include <prolifegql/CHardwareComponentCollectionControllerComp.h>
 #include <prolifegql/CHardwareConfigurationCollectionControllerComp.h>
+#include <prolifegql/CImportDataActionComp.h>
 #include <prolifegql/CHardwareComponentCollectionDocumentServiceComp.h>
 #include <prolifegql/CHardwareConfigurationCollectionDocumentServiceComp.h>
 #include <prolifegql/CHardwareComponentDocumentValidatorComp.h>
@@ -85,6 +86,7 @@ typedef prolifegql::CWorkspaceControllerComp WorkspaceController;
 typedef prolifegql::CSoftwareControllerComp SoftwareController;
 typedef prolifegql::CDeviceCollectionDocumentServiceComp DeviceCollectionDocumentService;
 typedef prolifegql::CSelectableItemInfoProviderComp SelectableItemInfoProvider;
+typedef prolifegql::CImportDataActionComp ImportDataAction;
 
 
 } // namespace ImtLicenseGqlPck

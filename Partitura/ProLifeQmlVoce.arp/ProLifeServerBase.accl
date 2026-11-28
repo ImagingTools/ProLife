@@ -38,6 +38,12 @@
         <Element ComponentName="HardwareConfigurationDocumentService" X="1800" Y="1100" Note=""/>
         <Element ComponentName="ProductDocumentService" X="1500" Y="1100" Note=""/>
         <Element ComponentName="HardwareModelDocumentService" X="1800" Y="1100" Note=""/>
+        <Element ComponentName="Assistant" X="0" Y="1650" Note=""/>
+        <Element ComponentName="AssistantConfigurationRepository" X="250" Y="1650" Note=""/>
+        <Element ComponentName="AssistantSecretProtector" X="500" Y="1650" Note=""/>
+        <Element ComponentName="DocumentActionJournal" X="750" Y="1650" Note=""/>
+        <Element ComponentName="DocumentActionJournalXPathExtractor" X="1000" Y="1650" Note=""/>
+        <Element ComponentName="ImportDataAction" X="0" Y="1800" Note=""/>
     </PositionMap>
     <EmbeddedRegistries>
         <EmbededRegistry Id="ContextTypeProviders">
