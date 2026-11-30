@@ -1,7 +1,8 @@
 -- Document shares under contracts (ImagingTools/ImtCore#1224). A share is bound to a contract of the owner and the target
 -- organization: one document may be shared with the same organization under several contracts, so a share is unique by
 -- document, target organization and contract. The target organization decides who of it sees a received document:
--- 0 - only the members distributing the received documents, 1 - every member, 2 - the members of the target groups.
+-- 0 - only the members distributing the received documents, 1 - every member, 2 - the members of the target groups,
+-- 3 - as the target organization decided for the contract.
 -- The document collections make the table when it is missing, before or after this migration: both ways end in this table.
 DO $$
 BEGIN
