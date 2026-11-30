@@ -245,6 +245,9 @@
                     <AttributeInfo Id="DocumentShareManager" Type="Reference" ExportId="DocumentShareManager">
                         <Data IsEnabled="false"/>
                     </AttributeInfo>
+                    <AttributeInfo Id="ContractDocumentJournal" Type="Reference" ExportId="ContractDocumentJournal">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
                     <AttributeInfo Id="EditCommandPermissions" Type="Id[]" ExportId="">
                         <Data IsEnabled="true">
                             <Values>
@@ -401,6 +404,9 @@
                         <Data IsEnabled="false"/>
                     </AttributeInfo>
                     <AttributeInfo Id="DocumentShareManager" Type="Reference" ExportId="DocumentShareManager">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="ContractDocumentJournal" Type="Reference" ExportId="ContractDocumentJournal">
                         <Data IsEnabled="false"/>
                     </AttributeInfo>
                     <AttributeInfo Id="FeatureCollection" Type="Reference" ExportId="FeatureCollection">

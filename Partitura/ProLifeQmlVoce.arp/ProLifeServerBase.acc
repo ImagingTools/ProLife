@@ -536,6 +536,34 @@
                 </AttributeInfoMap>
             </Data>
         </Element>
+        <Element Id="ContractShareChangesSubscriber" PackageId="ImtClientGqlPck" ComponentId="ModelSubscriber">
+            <Data IsEnabled="true" Flags="1">
+                <AttributeInfoMap>
+                    <AttributeInfo Id="Command" Type="Id[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>OnContractsChanged</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
+                    <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="Model" Type="Reference" ExportId="">
+                        <Data IsEnabled="true" Value="Repositories/DocumentShareManager"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="ServerCredentialProvider" Type="Reference" ExportId="">
+                        <Data IsEnabled="true" Value="AuthorizableServerFramework/ServerCredential"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="SubscriptionManager" Type="Reference" ExportId="">
+                        <Data IsEnabled="true" Value="AuthorizableServerFramework/PumaSubscriptionManager"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="TracingConfiguration" Type="Reference" ExportId="TracingConfiguration">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
+                </AttributeInfoMap>
+            </Data>
+        </Element>
         <Element Id="ProLifeHandlers" PackageId="ProLifeQmlVoce" ComponentId="ProLifeHandlers">
             <Data IsEnabled="true" Flags="2">
                 <AttributeInfoMap>
@@ -658,6 +686,9 @@
                     </AttributeInfo>
                     <AttributeInfo Id="DocumentShareManager" Type="Reference" ExportId="">
                         <Data IsEnabled="true" Value="Repositories/DocumentShareManager"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="ContractDocumentJournal" Type="Reference" ExportId="">
+                        <Data IsEnabled="true" Value="AuthorizableServerFramework/RemoteContractDocumentJournal"/>
                     </AttributeInfo>
                 </AttributeInfoMap>
             </Data>
