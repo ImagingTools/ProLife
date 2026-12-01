@@ -664,8 +664,8 @@
                     <Element Id="CollectionExportController" PackageId="ProLifeGqlPck" ComponentId="CollectionExportController">
                         <Data IsEnabled="true" Flags="0">
                             <AttributeInfoMap>
-                                <AttributeInfo Id="AccountCollection" Type="Reference" ExportId="AccountRepository">
-                                    <Data IsEnabled="false"/>
+                                <AttributeInfo Id="AccountCollectionController" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="AccountsPage/CollectionController"/>
                                 </AttributeInfo>
                                 <AttributeInfo Id="AccountGroupFilterParamJoiner" Type="Reference" ExportId="">
                                     <Data IsEnabled="true" Value="ExportAccountGroupFilter"/>
@@ -677,8 +677,8 @@
                                         </Values>
                                     </Data>
                                 </AttributeInfo>
-                                <AttributeInfo Id="DeviceCollection" Type="Reference" ExportId="DeviceRepository">
-                                    <Data IsEnabled="false"/>
+                                <AttributeInfo Id="DeviceCollectionController" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="DevicesPage/CollectionController"/>
                                 </AttributeInfo>
                                 <AttributeInfo Id="DeviceGroupFilterParamJoiner" Type="Reference" ExportId="">
                                     <Data IsEnabled="true" Value="ExportDeviceGroupFilter"/>
@@ -686,11 +686,11 @@
                                 <AttributeInfo Id="ExportPermissionChecker" Type="Reference" ExportId="">
                                     <Data IsEnabled="true" Value="ExportPermissionChecker"/>
                                 </AttributeInfo>
-                                <AttributeInfo Id="HardwareComponentCollection" Type="Reference" ExportId="HardwareComponentCollection">
-                                    <Data IsEnabled="false"/>
+                                <AttributeInfo Id="HardwareComponentCollectionController" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="HardwareComponentsPage/CollectionController"/>
                                 </AttributeInfo>
-                                <AttributeInfo Id="HardwareConfigurationCollection" Type="Reference" ExportId="HardwareConfigurationCollection">
-                                    <Data IsEnabled="false"/>
+                                <AttributeInfo Id="HardwareConfigurationCollectionController" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="HardwareConfigurationsPage/CollectionController"/>
                                 </AttributeInfo>
                                 <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
                                     <Data IsEnabled="false"/>
@@ -698,14 +698,14 @@
                                 <AttributeInfo Id="MaxRowCount" Type="Integer" ExportId="">
                                     <Data IsEnabled="true" Value="100000"/>
                                 </AttributeInfo>
-                                <AttributeInfo Id="OrderCollection" Type="Reference" ExportId="OrderCollection">
-                                    <Data IsEnabled="false"/>
+                                <AttributeInfo Id="OrderCollectionController" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="OrdersPage/CollectionController"/>
                                 </AttributeInfo>
                                 <AttributeInfo Id="OrderGroupFilterParamJoiner" Type="Reference" ExportId="">
                                     <Data IsEnabled="true" Value="ExportOrderGroupFilter"/>
                                 </AttributeInfo>
-                                <AttributeInfo Id="SoftwareCollection" Type="Reference" ExportId="SoftwareRepository">
-                                    <Data IsEnabled="false"/>
+                                <AttributeInfo Id="SoftwareCollectionController" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="SoftwareProductsPage/CollectionController"/>
                                 </AttributeInfo>
                                 <AttributeInfo Id="SoftwareGroupFilterParamJoiner" Type="Reference" ExportId="">
                                     <Data IsEnabled="true" Value="ExportSoftwareGroupFilter"/>

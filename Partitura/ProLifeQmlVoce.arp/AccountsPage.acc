@@ -543,6 +543,7 @@
         <Interface InterfaceId="istd::IPolymorphic" ComponentId="Demultiplexer"/>
     </ExportedInterfaces>
     <ExportedComponents>
+        <Component ExportedId="CollectionController" ComponentId="CustomerCollectionController"/>
         <Component ExportedId="CustomerChangeGenerator" ComponentId="CustomerChangeGenerator"/>
         <Component ExportedId="OperationContextController" ComponentId="OperationContextController"/>
     </ExportedComponents>

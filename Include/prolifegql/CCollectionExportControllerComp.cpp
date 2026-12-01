@@ -4,12 +4,7 @@
 
 // Qt includes
 #include <QtCore/QDateTime>
-#include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
-
-// ACF includes
-#include <iser/ISerializable.h>
-#include <iser/CJsonMemWriteArchive.h>
 
 // ImtCore includes
 #include <imtauth/CUserInfo.h>
@@ -76,15 +71,21 @@ sdl::V1_0::prolife::CCollectionExportPayload CCollectionExportControllerComp::On
 	}
 
 	iprm::CParamsSet filterParams;
-	if (!PrepareFilterParams(input, gqlRequest, collectionInfo, filterParams)){
-		// without the group filter the user could get documents of other groups
-		errorMessage = QString("Unable to export the collection '%1'. Error: The group filter could not be created").arg(qPrintable(collectionId));
+	if (!PrepareFilterParams(gqlRequest, collectionInfo, filterParams)){
+		// without the access filters the user could get documents of other tenants or groups
+		errorMessage = QString("Unable to export the collection '%1'. Error: The access filters could not be created").arg(qPrintable(collectionId));
 		SendErrorMessage(0, errorMessage, "CCollectionExportControllerComp");
 
 		return retVal;
 	}
 
-	imtbase::IObjectCollection* collectionPtr = collectionInfo.collectionPtr;
+	const imtbase::IObjectCollection* collectionPtr = collectionInfo.providerPtr->GetExportCollection();
+	if (collectionPtr == nullptr){
+		errorMessage = QString("Unable to export the collection '%1'. Error: The collection cannot be exported").arg(qPrintable(collectionId));
+		SendErrorMessage(0, errorMessage, "CCollectionExportControllerComp");
+
+		return retVal;
+	}
 
 	const int maxRowCount = qMax(1, *m_maxRowCountAttrPtr);
 
@@ -98,7 +99,7 @@ sdl::V1_0::prolife::CCollectionExportPayload CCollectionExportControllerComp::On
 	prolifedata::CDocumentTableExporter exporter;
 	for (const QByteArray& objectId : std::as_const(objectIds)){
 		QJsonObject document;
-		if (!GetDocumentJson(*collectionPtr, objectId, document)){
+		if (!collectionInfo.providerPtr->GetDocumentJson(objectId, document)){
 			SendWarningMessage(0, QString("Document '%1' of the collection '%2' could not be read and is left out of the export").arg(qPrintable(objectId), qPrintable(collectionId)), "CCollectionExportControllerComp");
 
 			continue;
@@ -130,39 +131,39 @@ sdl::V1_0::prolife::CCollectionExportPayload CCollectionExportControllerComp::On
 bool CCollectionExportControllerComp::FindCollection(const QByteArray& collectionId, CollectionInfo& collectionInfo) const
 {
 	if (collectionId == "Accounts"){
-		collectionInfo.collectionPtr = m_accountCollectionCompPtr.IsValid() ? m_accountCollectionCompPtr.GetPtr() : nullptr;
+		collectionInfo.providerPtr = m_accountProviderCompPtr.IsValid() ? m_accountProviderCompPtr.GetPtr() : nullptr;
 		collectionInfo.groupFilterPtr = m_accountGroupFilterCompPtr.IsValid() ? m_accountGroupFilterCompPtr.GetPtr() : nullptr;
 		collectionInfo.hasGroups = true;
 		collectionInfo.viewPermissionId = QByteArrayLiteral("/AccountManagement/View");
 	}
 	else if (collectionId == "Devices"){
-		collectionInfo.collectionPtr = m_deviceCollectionCompPtr.IsValid() ? m_deviceCollectionCompPtr.GetPtr() : nullptr;
+		collectionInfo.providerPtr = m_deviceProviderCompPtr.IsValid() ? m_deviceProviderCompPtr.GetPtr() : nullptr;
 		collectionInfo.groupFilterPtr = m_deviceGroupFilterCompPtr.IsValid() ? m_deviceGroupFilterCompPtr.GetPtr() : nullptr;
 		collectionInfo.hasGroups = true;
 		collectionInfo.viewPermissionId = QByteArrayLiteral("/SensorManagement/View");
 	}
 	else if (collectionId == "SoftwareProducts"){
-		collectionInfo.collectionPtr = m_softwareCollectionCompPtr.IsValid() ? m_softwareCollectionCompPtr.GetPtr() : nullptr;
+		collectionInfo.providerPtr = m_softwareProviderCompPtr.IsValid() ? m_softwareProviderCompPtr.GetPtr() : nullptr;
 		collectionInfo.groupFilterPtr = m_softwareGroupFilterCompPtr.IsValid() ? m_softwareGroupFilterCompPtr.GetPtr() : nullptr;
 		collectionInfo.hasGroups = true;
 		collectionInfo.viewPermissionId = QByteArrayLiteral("/LicenseManagement/View");
 	}
 	else if (collectionId == "Orders"){
-		collectionInfo.collectionPtr = m_orderCollectionCompPtr.IsValid() ? m_orderCollectionCompPtr.GetPtr() : nullptr;
+		collectionInfo.providerPtr = m_orderProviderCompPtr.IsValid() ? m_orderProviderCompPtr.GetPtr() : nullptr;
 		collectionInfo.groupFilterPtr = m_orderGroupFilterCompPtr.IsValid() ? m_orderGroupFilterCompPtr.GetPtr() : nullptr;
 		collectionInfo.hasGroups = true;
 		collectionInfo.viewPermissionId = QByteArrayLiteral("/OrderManagement/View");
 	}
 	else if (collectionId == "HardwareComponents"){
-		collectionInfo.collectionPtr = m_hardwareComponentCollectionCompPtr.IsValid() ? m_hardwareComponentCollectionCompPtr.GetPtr() : nullptr;
+		collectionInfo.providerPtr = m_hardwareComponentProviderCompPtr.IsValid() ? m_hardwareComponentProviderCompPtr.GetPtr() : nullptr;
 		collectionInfo.viewPermissionId = QByteArrayLiteral("/HardwareManagement/View");
 	}
 	else if (collectionId == "HardwareConfigurations"){
-		collectionInfo.collectionPtr = m_hardwareConfigurationCollectionCompPtr.IsValid() ? m_hardwareConfigurationCollectionCompPtr.GetPtr() : nullptr;
+		collectionInfo.providerPtr = m_hardwareConfigurationProviderCompPtr.IsValid() ? m_hardwareConfigurationProviderCompPtr.GetPtr() : nullptr;
 		collectionInfo.viewPermissionId = QByteArrayLiteral("/HardwareManagement/View");
 	}
 
-	return collectionInfo.collectionPtr != nullptr;
+	return collectionInfo.providerPtr != nullptr;
 }
 
 
@@ -194,13 +195,28 @@ bool CCollectionExportControllerComp::CheckViewPermission(const ::imtgql::CGqlRe
 
 
 bool CCollectionExportControllerComp::PrepareFilterParams(
-			const sdl::V1_0::prolife::CCollectionExportInput& /*input*/,
 			const ::imtgql::CGqlRequest& gqlRequest,
 			const CollectionInfo& collectionInfo,
 			iprm::CParamsSet& filterParams) const
 {
-	// the same restriction to the groups of the user as in the list query of the table
-	if (collectionInfo.hasGroups){
+	// the selection params of the table (filter, sorting and the registered params), as in the list query
+	const imtgql::CGqlParamObject* selectionParamsPtr = nullptr;
+	const imtgql::CGqlParamObject* inputParamsPtr = gqlRequest.GetParamObject("input");
+	if (inputParamsPtr != nullptr){
+		selectionParamsPtr = inputParamsPtr->GetParamArgumentObjectPtr("selectionParams");
+		if (selectionParamsPtr == nullptr){
+			selectionParamsPtr = inputParamsPtr->GetParamArgumentObjectPtr("viewParams");
+		}
+	}
+
+	// the access filters are created also without the selection params
+	const imtgql::CGqlParamObject emptyParams;
+	if (!collectionInfo.providerPtr->CreateExportFilterParams(gqlRequest, (selectionParamsPtr != nullptr) ? *selectionParamsPtr : emptyParams, filterParams)){
+		return false;
+	}
+
+	// the list controller only warns if the group filter could not be created: the export does not run without it
+	if (collectionInfo.hasGroups && filterParams.GetParameter("GroupFilter") == nullptr){
 		if (collectionInfo.groupFilterPtr == nullptr){
 			return false;
 		}
@@ -209,40 +225,6 @@ bool CCollectionExportControllerComp::PrepareFilterParams(
 			return false;
 		}
 	}
-
-	// TODO: apply the filter and sorting of the table (input.viewParams->filterModel) as the list query does:
-	// convert the SDL ComplexCollectionFilter to imtbase::CComplexCollectionFilter and set it as "ComplexFilter".
-	// Until then the export contains all documents of the collection that the user may see.
-
-	return true;
-}
-
-
-bool CCollectionExportControllerComp::GetDocumentJson(const imtbase::IObjectCollection& collection, const QByteArray& objectId, QJsonObject& document) const
-{
-	imtbase::IObjectCollection::DataPtr dataPtr;
-	if (!collection.GetObjectData(objectId, dataPtr)){
-		return false;
-	}
-
-	iser::ISerializable* serializablePtr = dynamic_cast<iser::ISerializable*>(dataPtr.GetPtr());
-	if (serializablePtr == nullptr){
-		return false;
-	}
-
-	// the JSON archive is the format of the "Document" column of the database
-	iser::CJsonMemWriteArchive archive(nullptr, false);
-	if (!serializablePtr->Serialize(archive)){
-		return false;
-	}
-
-	QJsonParseError parseError;
-	QJsonDocument jsonDocument = QJsonDocument::fromJson(archive.GetData(), &parseError);
-	if (parseError.error != QJsonParseError::NoError || !jsonDocument.isObject()){
-		return false;
-	}
-
-	document = jsonDocument.object();
 
 	return true;
 }

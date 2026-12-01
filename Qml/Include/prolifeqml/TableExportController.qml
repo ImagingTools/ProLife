@@ -5,12 +5,13 @@ import imtgui 1.0
 import imtcontrols 1.0
 import imtguigql 1.0
 import Qt.labs.platform 1.1 as QLP
-import imtbaseImtCollectionSdl 1.0
+import imtbaseImtBaseTypesSdl 1.0
 import prolifeCollectionExportSdl 1.0
 
 // Export of the table of a collection view to an Excel (XLSX) or CSV file.
 // The server writes one row per document with all fields of the document;
-// the filter and sorting of the table are sent along.
+// the selection params of the table (filter, sorting and the other enabled filters)
+// and the headers of its list query (e.g. the sharing scope) are sent along.
 Item {
 	id: controller
 
@@ -32,19 +33,30 @@ Item {
 		exportInput.m_collectionId = controller.collectionView.collectionId
 		exportInput.m_format = format
 
-		viewParams.m_offset = 0
-		viewParams.m_count = -1
-		try {
-			viewParams.m_filterModel = controller.collectionView.collectionFilter
-		}
-		catch (error){
-			console.warn("TableExportController: the filter of the table is not sent", error)
+		// the same selection params as in the list query of the table (see CollectionView)
+		let paramsSet = paramsSetComp.createObject(controller)
+		paramsSetController.paramsSet = paramsSet
+
+		let filterMenu = controller.collectionView.filterMenu
+		if (filterMenu){
+			for (let filterKey in filterMenu.registeredFilters){
+				if (filterMenu.enabledFilters[filterKey]){
+					let filterModel = filterMenu.registeredFilters[filterKey]
+					if (filterModel){
+						paramsSetController.addParam(filterKey, filterKey, "", "", filterModel.toJson())
+					}
+				}
+			}
 		}
 
-		exportInput.m_viewParams = viewParams
+		exportInput.m_selectionParams = paramsSet
 
 		Events.sendEvent("StartLoading")
 		exportRequest.send(exportInput)
+
+		exportInput.m_selectionParams = null
+		paramsSetController.paramsSet = null
+		paramsSet.destroy()
 	}
 
 	function saveFile(fileName, base64Data){
@@ -105,8 +117,15 @@ Item {
 		}
 	}
 
-	CollectionViewParams {
-		id: viewParams
+	ParamsSetController {
+		id: paramsSetController
+	}
+
+	Component {
+		id: paramsSetComp
+
+		ParamsSet {
+		}
 	}
 
 	CollectionExportInput {
@@ -117,6 +136,17 @@ Item {
 		id: exportRequest
 
 		gqlCommandId: ProlifeCollectionExportSdlCommandIds.s_exportCollection
+
+		// the same headers as the list query of the table, so the same documents are exported
+		function getHeaders(){
+			let collectionView = controller.collectionView
+			let headers = (collectionView && collectionView.getHeaders) ? collectionView.getHeaders() : {}
+			if (collectionView && collectionView.sharingEnabled){
+				headers["sharingScope"] = collectionView.getSharingScope()
+			}
+
+			return headers
+		}
 
 		sdlObjectComp: Component {
 			CollectionExportPayload {

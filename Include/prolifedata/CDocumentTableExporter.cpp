@@ -1,6 +1,10 @@
 #include <prolifedata/CDocumentTableExporter.h>
 
 
+// STL includes
+#include <array>
+
+
 // Qt includes
 #include <QtCore/QDateTime>
 #include <QtCore/QJsonArray>
@@ -394,20 +398,20 @@ QByteArray CDocumentTableExporter::CreateZip(const QList<QPair<QString, QByteArr
 
 quint32 CDocumentTableExporter::CalculateCrc32(const QByteArray& data)
 {
-	static quint32 table[256];
-	static bool isTableReady = false;
-	if (!isTableReady){
+	// initialized once, thread-safe (the exports of several requests may run at the same time)
+	static const std::array<quint32, 256> table = []{
+		std::array<quint32, 256> retVal{};
 		for (quint32 i = 0; i < 256; ++i){
 			quint32 value = i;
 			for (int bit = 0; bit < 8; ++bit){
 				value = (value & 1) ? (0xEDB88320u ^ (value >> 1)) : (value >> 1);
 			}
 
-			table[i] = value;
+			retVal[i] = value;
 		}
 
-		isTableReady = true;
-	}
+		return retVal;
+	}();
 
 	quint32 crc = 0xFFFFFFFFu;
 	for (char byte : data){

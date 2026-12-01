@@ -12,6 +12,7 @@
 // ProLife includes
 #include <prolifedata/IGroupFilterParamJoiner.h>
 #include <prolifedata/CDocumentTableExporter.h>
+#include <prolifegql/ICollectionExportProvider.h>
 #include <GeneratedFiles/prolifesdl/SDL/1.0/CPP/CollectionExport_fwd.h>
 
 
@@ -30,8 +31,10 @@ namespace prolifegql
 	Accounts (/AccountManagement/View), Devices (/SensorManagement/View),
 	SoftwareProducts (/LicenseManagement/View), Orders (/OrderManagement/View),
 	HardwareComponents and HardwareConfigurations (/HardwareManagement/View).
-	Users without the permission to see all items get the group filter of the collection,
-	as in the list query of the table.
+	The documents are selected by the controller of the list query of the table (ICollectionExportProvider):
+	the tenant and sharing filter, the group filter, the fixed filters of the collection (e.g. only the customers),
+	the filter and sorting of the table and its selection params are the same as in the list query.
+	Users without the permission to see all items always get the group filter of the collection.
 */
 class CCollectionExportControllerComp: public sdl::V1_0::prolife::CCollectionExportGqlHandlerCompBase
 {
@@ -39,12 +42,12 @@ public:
 	typedef sdl::V1_0::prolife::CCollectionExportGqlHandlerCompBase BaseClass;
 
 	I_BEGIN_COMPONENT(CCollectionExportControllerComp)
-		I_ASSIGN(m_accountCollectionCompPtr, "AccountCollection", "Collection of the table 'Accounts'", false, "AccountCollection");
-		I_ASSIGN(m_deviceCollectionCompPtr, "DeviceCollection", "Collection of the table 'Devices'", false, "DeviceCollection");
-		I_ASSIGN(m_softwareCollectionCompPtr, "SoftwareCollection", "Collection of the table 'SoftwareProducts'", false, "SoftwareCollection");
-		I_ASSIGN(m_orderCollectionCompPtr, "OrderCollection", "Collection of the table 'Orders'", false, "OrderCollection");
-		I_ASSIGN(m_hardwareComponentCollectionCompPtr, "HardwareComponentCollection", "Collection of the table 'HardwareComponents'", false, "HardwareComponentCollection");
-		I_ASSIGN(m_hardwareConfigurationCollectionCompPtr, "HardwareConfigurationCollection", "Collection of the table 'HardwareConfigurations'", false, "HardwareConfigurationCollection");
+		I_ASSIGN(m_accountProviderCompPtr, "AccountCollectionController", "List controller of the table 'Accounts'", false, "AccountCollectionController");
+		I_ASSIGN(m_deviceProviderCompPtr, "DeviceCollectionController", "List controller of the table 'Devices'", false, "DeviceCollectionController");
+		I_ASSIGN(m_softwareProviderCompPtr, "SoftwareCollectionController", "List controller of the table 'SoftwareProducts'", false, "SoftwareCollectionController");
+		I_ASSIGN(m_orderProviderCompPtr, "OrderCollectionController", "List controller of the table 'Orders'", false, "OrderCollectionController");
+		I_ASSIGN(m_hardwareComponentProviderCompPtr, "HardwareComponentCollectionController", "List controller of the table 'HardwareComponents'", false, "HardwareComponentCollectionController");
+		I_ASSIGN(m_hardwareConfigurationProviderCompPtr, "HardwareConfigurationCollectionController", "List controller of the table 'HardwareConfigurations'", false, "HardwareConfigurationCollectionController");
 		I_ASSIGN(m_accountGroupFilterCompPtr, "AccountGroupFilterParamJoiner", "Group filter of the accounts", false, "AccountGroupFilterParamJoiner");
 		I_ASSIGN(m_deviceGroupFilterCompPtr, "DeviceGroupFilterParamJoiner", "Group filter of the devices", false, "DeviceGroupFilterParamJoiner");
 		I_ASSIGN(m_softwareGroupFilterCompPtr, "SoftwareGroupFilterParamJoiner", "Group filter of the software products", false, "SoftwareGroupFilterParamJoiner");
@@ -64,7 +67,7 @@ protected:
 private:
 	struct CollectionInfo
 	{
-		imtbase::IObjectCollection* collectionPtr = nullptr;
+		const ICollectionExportProvider* providerPtr = nullptr;
 		prolifedata::IGroupFilterParamJoiner* groupFilterPtr = nullptr;
 		// the documents of the collection belong to user groups: export only with the group filter
 		bool hasGroups = false;
@@ -74,25 +77,19 @@ private:
 	bool FindCollection(const QByteArray& collectionId, CollectionInfo& collectionInfo) const;
 	bool CheckViewPermission(const ::imtgql::CGqlRequest& gqlRequest, const CollectionInfo& collectionInfo) const;
 	bool PrepareFilterParams(
-				const sdl::V1_0::prolife::CCollectionExportInput& input,
 				const ::imtgql::CGqlRequest& gqlRequest,
 				const CollectionInfo& collectionInfo,
 				iprm::CParamsSet& filterParams) const;
 
-	/**
-		Get a document in the JSON form it is stored in the database.
-	*/
-	bool GetDocumentJson(const imtbase::IObjectCollection& collection, const QByteArray& objectId, QJsonObject& document) const;
-
 	void RegisterUserAction(const ::imtgql::CGqlRequest& gqlRequest, const QByteArray& collectionId, int rowCount) const;
 
 private:
-	I_REF(imtbase::IObjectCollection, m_accountCollectionCompPtr);
-	I_REF(imtbase::IObjectCollection, m_deviceCollectionCompPtr);
-	I_REF(imtbase::IObjectCollection, m_softwareCollectionCompPtr);
-	I_REF(imtbase::IObjectCollection, m_orderCollectionCompPtr);
-	I_REF(imtbase::IObjectCollection, m_hardwareComponentCollectionCompPtr);
-	I_REF(imtbase::IObjectCollection, m_hardwareConfigurationCollectionCompPtr);
+	I_REF(ICollectionExportProvider, m_accountProviderCompPtr);
+	I_REF(ICollectionExportProvider, m_deviceProviderCompPtr);
+	I_REF(ICollectionExportProvider, m_softwareProviderCompPtr);
+	I_REF(ICollectionExportProvider, m_orderProviderCompPtr);
+	I_REF(ICollectionExportProvider, m_hardwareComponentProviderCompPtr);
+	I_REF(ICollectionExportProvider, m_hardwareConfigurationProviderCompPtr);
 	I_REF(prolifedata::IGroupFilterParamJoiner, m_accountGroupFilterCompPtr);
 	I_REF(prolifedata::IGroupFilterParamJoiner, m_deviceGroupFilterCompPtr);
 	I_REF(prolifedata::IGroupFilterParamJoiner, m_softwareGroupFilterCompPtr);

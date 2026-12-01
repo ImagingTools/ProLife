@@ -1372,6 +1372,7 @@
         <Interface InterfaceId="istd::IPolymorphic" ComponentId="Demultiplexer"/>
     </ExportedInterfaces>
     <ExportedComponents>
+        <Component ExportedId="CollectionController" ComponentId="DeviceCollectionController"/>
         <Component ExportedId="BindingOperationContextController" ComponentId="BindingOperationContextController"/>
         <Component ExportedId="DeviceChangeGenerator" ComponentId="DeviceChangeGenerator"/>
         <Component ExportedId="HardwareBindingChangeGenerator" ComponentId="HardwareBindingChangeGenerator"/>

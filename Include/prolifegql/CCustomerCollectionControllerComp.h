@@ -6,6 +6,7 @@
 #include <GeneratedFiles/prolifesdl/SDL/1.0/CPP/Accounts_fwd.h>
 
 // ProLife includes
+#include <prolifegql/TCollectionExportProviderCompWrap.h>
 #include <prolifedata/IGroupFilterParamJoiner.h>
 
 
@@ -17,10 +18,10 @@ namespace prolifegql
 	GraphQL access to the companies of one page: the customers or the vendors (manufacturers and suppliers).
 	All companies are stored together; CompanyRole tells which of them this collection shows.
 */
-class CCustomerCollectionControllerComp: public sdl::V1_0::prolife::CAccountCollectionControllerCompBase
+class CCustomerCollectionControllerComp: public TCollectionExportProviderCompWrap<sdl::V1_0::prolife::CAccountCollectionControllerCompBase>
 {
 public:
-	typedef sdl::V1_0::prolife::CAccountCollectionControllerCompBase BaseClass;
+	typedef TCollectionExportProviderCompWrap<sdl::V1_0::prolife::CAccountCollectionControllerCompBase> BaseClass;
 
 	I_BEGIN_COMPONENT(CCustomerCollectionControllerComp);
 		I_ASSIGN(m_accountInfoFactCompPtr, "AccountFactory", "Factory used for creation of the new account instance", true, "AccountFactory");

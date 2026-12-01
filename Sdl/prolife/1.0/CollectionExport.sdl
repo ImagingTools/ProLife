@@ -5,6 +5,7 @@ schema {
 }
 
 import {
+	"../../../../ImtCore/Sdl/imtbase/1.0/ImtBaseTypes.sdl"
 	"../../../../ImtCore/Sdl/imtbase/1.0/ImtCollection.sdl"
 }
 
@@ -14,8 +15,10 @@ input CollectionExportInput {
 	collectionId: ID!
 	## "xlsx" or "csv".
 	format: String!
-	## Filter and sorting of the table, as sent with the list query; offset and count are ignored,
-	## all documents that match the filter are exported.
+	## Selection params of the table (filter, sorting and the other enabled filters), as sent with the list query;
+	## all documents that match them are exported.
+	selectionParams: ParamsSet
+	## Used if selectionParams are not set: filter and sorting of the table; offset and count are ignored.
 	viewParams: CollectionViewParams
 }
 
