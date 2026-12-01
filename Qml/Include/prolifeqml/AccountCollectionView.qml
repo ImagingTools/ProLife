@@ -168,7 +168,9 @@ RemoteCollectionView {
 			
 			getPermissionPath: container.permissionArea + "/View";
 			addPermissionPath: container.permissionArea + "/Edit/Add";
-			updatePermissionPath: container.permissionArea + "/Edit/Change";
+			// A customer is changed field by field (/AccountManagement/Edit/Change/<field>, AccountPermissions.acc): no single path
+			// covers the change, the server takes any of them. A vendor is changed as a whole
+			updatePermissionPath: container.isVendorPage ? container.permissionArea + "/Edit/Change" : "";
 			
 			typeId: container.documentTypeId;
 			collectionId: container.collectionId;

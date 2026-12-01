@@ -881,6 +881,9 @@
                     <AttributeInfo Id="DeviceRepository" Type="Reference" ExportId="">
                         <Data IsEnabled="true" Value="Repositories/DeviceSqlRepository"/>
                     </AttributeInfo>
+                    <AttributeInfo Id="DocumentShareManager" Type="Reference" ExportId="">
+                        <Data IsEnabled="true" Value="Repositories/DocumentShareManager"/>
+                    </AttributeInfo>
                     <AttributeInfo Id="FeatureRepository" Type="Reference" ExportId="">
                         <Data IsEnabled="true" Value="LicensingRepositories/FeatureSqlRepository"/>
                     </AttributeInfo>
@@ -2895,6 +2898,9 @@
                                         </Values>
                                     </Data>
                                 </AttributeInfo>
+                                <AttributeInfo Id="DocumentShareManager" Type="Reference" ExportId="DocumentShareManager">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
                                 <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
                                     <Data IsEnabled="false"/>
                                 </AttributeInfo>
@@ -2919,6 +2925,9 @@
                                             <Value>OnHardwareVendorsCollectionChanged</Value>
                                         </Values>
                                     </Data>
+                                </AttributeInfo>
+                                <AttributeInfo Id="DocumentShareManager" Type="Reference" ExportId="DocumentShareManager">
+                                    <Data IsEnabled="false"/>
                                 </AttributeInfo>
                                 <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
                                     <Data IsEnabled="false"/>
@@ -2954,6 +2963,9 @@
                                             <Value>OnDevicesCollectionChanged</Value>
                                         </Values>
                                     </Data>
+                                </AttributeInfo>
+                                <AttributeInfo Id="DocumentShareManager" Type="Reference" ExportId="DocumentShareManager">
+                                    <Data IsEnabled="false"/>
                                 </AttributeInfo>
                                 <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
                                     <Data IsEnabled="false"/>
@@ -3194,6 +3206,9 @@
                                             <Value>OnSoftwareProductsCollectionChanged</Value>
                                         </Values>
                                     </Data>
+                                </AttributeInfo>
+                                <AttributeInfo Id="DocumentShareManager" Type="Reference" ExportId="DocumentShareManager">
+                                    <Data IsEnabled="false"/>
                                 </AttributeInfo>
                                 <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
                                     <Data IsEnabled="false"/>
