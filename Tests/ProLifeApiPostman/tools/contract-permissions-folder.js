@@ -51,6 +51,9 @@ function escapeUnsafeChars(str) {
 }
 
 const js = (value) => escapeUnsafeChars(JSON.stringify(value));
+// A value written into the text of a GraphQL request: GraphQL reads a JSON string as it is, but not the escapes
+// js() makes for the scripts (a permission "/A/B" would arrive as "/A/B")
+const gql = (value) => JSON.stringify(value);
 
 function item(name, query, token, tests, prerequest){
 	const event = [];
@@ -126,7 +129,7 @@ const draft = `{ name: "Four organizations {{npRun}}", typeId: "Services", parti
 	+ ` links: [${link('A', 'B', 'Customer', 'ServiceProvider')}, ${link('A', 'C', 'Customer', 'ServiceProvider')}, ${link('A', 'D', 'Customer', 'ServiceProvider')}, ${link('B', 'C', 'ServiceProvider', 'ServiceProvider')}] }`;
 
 const give = (from, to, permissions) =>
-	`mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: "{{npT${from}}}", contractId: "{{npContract}}", granteeTenantId: "{{npT${to}}}", permissionIds: ${js(permissions)} }) ${COMMAND} }`;
+	`mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: "{{npT${from}}}", contractId: "{{npContract}}", granteeTenantId: "{{npT${to}}}", permissionIds: ${gql(permissions)} }) ${COMMAND} }`;
 
 function sign(L){
 	return item(`${L} signs`,
@@ -264,7 +267,8 @@ function accountsOf(label, sessionVar, expected, isAfterChange){
 		'query AccountsList { AccountsList(input: { viewParams: { count: 500, offset: 0 } }) { items { id } } }',
 		sessionVar, [
 			"const read = (((payload('AccountsList') || {}).items) || []).map((i) => accounts[i.id]).filter((L) => !!L).sort();",
-			...(isAfterChange ? settled(`errors.length === 0 && JSON.stringify(read) === ${js(JSON.stringify(expected))}`) : []),
+			// Reading nothing may be a refusal of the list: the permission went away with the accounts
+			...(isAfterChange ? settled(`${expected.length ? 'errors.length === 0 && ' : ''}JSON.stringify(read) === ${js(JSON.stringify(expected))}`) : []),
 			...(expected.length
 				? [`pm.test(${js('The accounts of ' + expected.join(', ') + ' only')}, () => { pm.expect(errors, JSON.stringify(json)).to.have.length(0); pm.expect(read).to.eql(${js(expected)}); });`]
 				: ["pm.test('No account', () => pm.expect(read, JSON.stringify(json)).to.eql([]));"])],

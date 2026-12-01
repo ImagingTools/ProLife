@@ -29142,7 +29142,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: \"{{npTA}}\", contractId: \"{{npContract}}\", granteeTenantId: \"{{npTB}}\", permissionIds: [\"\\u002FAccountManagement\\u002FViewPage\",\"\\u002FAccountManagement\\u002FView\"] }) { success contractId revision errorMessage } }",
+                "query": "mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: \"{{npTA}}\", contractId: \"{{npContract}}\", granteeTenantId: \"{{npTB}}\", permissionIds: [\"/AccountManagement/ViewPage\",\"/AccountManagement/View\"] }) { success contractId revision errorMessage } }",
                 "variables": ""
               }
             },
@@ -29200,7 +29200,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: \"{{npTB}}\", contractId: \"{{npContract}}\", granteeTenantId: \"{{npTA}}\", permissionIds: [\"\\u002FAccountManagement\\u002FViewPage\",\"\\u002FAccountManagement\\u002FView\",\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FCustomerId\",\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FDescription\",\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FName\",\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FEmail\",\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FCompanyAddress\",\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FGroups\"] }) { success contractId revision errorMessage } }",
+                "query": "mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: \"{{npTB}}\", contractId: \"{{npContract}}\", granteeTenantId: \"{{npTA}}\", permissionIds: [\"/AccountManagement/ViewPage\",\"/AccountManagement/View\",\"/AccountManagement/Edit/Change/CustomerId\",\"/AccountManagement/Edit/Change/Description\",\"/AccountManagement/Edit/Change/Name\",\"/AccountManagement/Edit/Change/Email\",\"/AccountManagement/Edit/Change/CompanyAddress\",\"/AccountManagement/Edit/Change/Groups\"] }) { success contractId revision errorMessage } }",
                 "variables": ""
               }
             },
@@ -29258,7 +29258,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: \"{{npTC}}\", contractId: \"{{npContract}}\", granteeTenantId: \"{{npTA}}\", permissionIds: [\"\\u002FAccountManagement\\u002FViewPage\",\"\\u002FAccountManagement\\u002FView\"] }) { success contractId revision errorMessage } }",
+                "query": "mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: \"{{npTC}}\", contractId: \"{{npContract}}\", granteeTenantId: \"{{npTA}}\", permissionIds: [\"/AccountManagement/ViewPage\",\"/AccountManagement/View\"] }) { success contractId revision errorMessage } }",
                 "variables": ""
               }
             },
@@ -29316,7 +29316,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: \"{{npTB}}\", contractId: \"{{npContract}}\", granteeTenantId: \"{{npTC}}\", permissionIds: [\"\\u002FAccountManagement\\u002FViewPage\",\"\\u002FAccountManagement\\u002FView\"] }) { success contractId revision errorMessage } }",
+                "query": "mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: \"{{npTB}}\", contractId: \"{{npContract}}\", granteeTenantId: \"{{npTC}}\", permissionIds: [\"/AccountManagement/ViewPage\",\"/AccountManagement/View\"] }) { success contractId revision errorMessage } }",
                 "variables": ""
               }
             },
@@ -29375,7 +29375,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: \"{{npTD}}\", contractId: \"{{npContract}}\", granteeTenantId: \"{{npTB}}\", permissionIds: [\"\\u002FAccountManagement\\u002FViewPage\",\"\\u002FAccountManagement\\u002FView\"] }) { success contractId revision errorMessage } }",
+                "query": "mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: \"{{npTD}}\", contractId: \"{{npContract}}\", granteeTenantId: \"{{npTB}}\", permissionIds: [\"/AccountManagement/ViewPage\",\"/AccountManagement/View\"] }) { success contractId revision errorMessage } }",
                 "variables": ""
               }
             },
@@ -29434,7 +29434,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: \"{{npTA}}\", contractId: \"{{npContract}}\", granteeTenantId: \"{{npTB}}\", permissionIds: [\"\\u002FNo\\u002FSuch\\u002FPermission\"] }) { success contractId revision errorMessage } }",
+                "query": "mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: \"{{npTA}}\", contractId: \"{{npContract}}\", granteeTenantId: \"{{npTB}}\", permissionIds: [\"/No/Such/Permission\"] }) { success contractId revision errorMessage } }",
                 "variables": ""
               }
             },
@@ -29493,7 +29493,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: \"{{npTB}}\", contractId: \"{{npContract}}\", granteeTenantId: \"{{npTA}}\", permissionIds: [\"\\u002FAccountManagement\\u002FViewPage\",\"\\u002FAccountManagement\\u002FView\"] }) { success contractId revision errorMessage } }",
+                "query": "mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: \"{{npTB}}\", contractId: \"{{npContract}}\", granteeTenantId: \"{{npTA}}\", permissionIds: [\"/AccountManagement/ViewPage\",\"/AccountManagement/View\"] }) { success contractId revision errorMessage } }",
                 "variables": ""
               }
             },
@@ -33471,7 +33471,7 @@
                   "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
                   "  const read = (((payload('AccountsList') || {}).items) || []).map((i) => accounts[i.id]).filter((L) => !!L).sort();",
                   "  const attempt = Number(env('npSettle') || 0);",
-                  "  if (!(errors.length === 0 && JSON.stringify(read) === \"[]\") && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
+                  "  if (!(JSON.stringify(read) === \"[]\") && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
                   "  pm.environment.unset('npSettle');",
                   "  pm.test('No account', () => pm.expect(read, JSON.stringify(json)).to.eql([]));",
                   "})();"
@@ -33890,7 +33890,7 @@
                   "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
                   "  const read = (((payload('AccountsList') || {}).items) || []).map((i) => accounts[i.id]).filter((L) => !!L).sort();",
                   "  const attempt = Number(env('npSettle') || 0);",
-                  "  if (!(errors.length === 0 && JSON.stringify(read) === \"[]\") && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
+                  "  if (!(JSON.stringify(read) === \"[]\") && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
                   "  pm.environment.unset('npSettle');",
                   "  pm.test('No account', () => pm.expect(read, JSON.stringify(json)).to.eql([]));",
                   "})();"
