@@ -105,6 +105,14 @@
                             </Values>
                         </Data>
                     </AttributeInfo>
+                    <AttributeInfo Id="GetDocumentShareTargetsPermissions" Type="Id[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>/ProductManagement/Edit/Change</Value>
+                                <Value>/HardwareManagement/Edit/Change</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
                     <AttributeInfo Id="GetElementIdsPermissions" Type="Id[]" ExportId="">
                         <Data IsEnabled="true">
                             <Values>

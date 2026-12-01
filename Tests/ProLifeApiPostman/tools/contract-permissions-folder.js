@@ -51,6 +51,9 @@ function escapeUnsafeChars(str) {
 }
 
 const js = (value) => escapeUnsafeChars(JSON.stringify(value));
+// A value written into the text of a GraphQL request: GraphQL reads a JSON string as it is, but not the escapes
+// js() makes for the scripts (a permission "/A/B" would arrive as "/A/B")
+const gql = (value) => JSON.stringify(value);
 
 function item(name, query, token, tests, prerequest){
 	const event = [];
@@ -126,7 +129,7 @@ const draft = `{ name: "Four organizations {{npRun}}", typeId: "Services", parti
 	+ ` links: [${link('A', 'B', 'Customer', 'ServiceProvider')}, ${link('A', 'C', 'Customer', 'ServiceProvider')}, ${link('A', 'D', 'Customer', 'ServiceProvider')}, ${link('B', 'C', 'ServiceProvider', 'ServiceProvider')}] }`;
 
 const give = (from, to, permissions) =>
-	`mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: "{{npT${from}}}", contractId: "{{npContract}}", granteeTenantId: "{{npT${to}}}", permissionIds: ${js(permissions)} }) ${COMMAND} }`;
+	`mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: "{{npT${from}}}", contractId: "{{npContract}}", granteeTenantId: "{{npT${to}}}", permissionIds: ${gql(permissions)} }) ${COMMAND} }`;
 
 function sign(L){
 	return item(`${L} signs`,
@@ -197,22 +200,79 @@ function organizationsOf(user, L, expected){
 			`pm.test(${js('Its own and the delegating ones: ' + expected.join(', '))}, () => pm.expect(listed, JSON.stringify(json)).to.eql(${js(expected.slice().sort())}));`]);
 }
 
-function permissionsOf(label, sessionVar, expected){
+// A contract change reaches the product server by OnContractsChanged over its WebSocket, some hundred milliseconds
+// after the answer to the change: a check of what the change does asks again every 200 ms, for 5 s at most,
+// until it sees the expected state; it fails when the change never arrives.
+const SETTLE_ATTEMPTS = 25;
+const SETTLE_WAIT = ["if (Number(pm.environment.get('npSettle') || 0) > 0) { setTimeout(() => {}, 200); }"];
+
+function settled(condition){
+	return [
+		"const attempt = Number(env('npSettle') || 0);",
+		`if (!(${condition}) && attempt < ${SETTLE_ATTEMPTS}) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }`,
+		"pm.environment.unset('npSettle');"
+	];
+}
+
+// Puma checks the permissions given in a contract against the tree the product server published to it. ProLife publishes
+// its tree in the background after it starts: the folder waits for it, every 500 ms for 30 s at most, instead of
+// relying on the folders that run before it.
+const PUBLISH_ATTEMPTS = 60;
+
+function onPuma(entry){
+	entry.request.url = '{{pumaUrl}}/graphql';
+	const prerequest = ["pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"];
+	const existing = entry.event.find((e) => e.listen === 'prerequest');
+	if (existing){
+		existing.script.exec = prerequest.concat(existing.script.exec);
+	}
+	else{
+		entry.event.unshift({ listen: 'prerequest', script: { type: 'text/javascript', exec: prerequest } });
+	}
+
+	return entry;
+}
+
+function publishedToPuma(){
+	const expected = VIEW.concat(CHANGE);
+	return [
+		onPuma(item('Auth SU of Puma',
+			'query Authorization { Authorization(input: { login: "{{suLogin}}", password: "{{suPassword}}", productId: "Puma" }) { token userId } }',
+			null, [`pm.test('SU of Puma authorized', () => pm.expect(payload('Authorization') && payload('Authorization').token, JSON.stringify(json)).to.be.a('string').and.not.empty);`,
+				"pm.environment.set('npPumaSu', payload('Authorization').token);"])),
+		onPuma(item('Puma knows the account permissions ProLife published',
+			'query GetProductPermissions { GetProductPermissions(input: { productId: "{{productId}}" }) { groups { entries { permissionId } } } }',
+			'npPumaSu', [
+				"const ids = []; (((payload('GetProductPermissions') || {}).groups) || []).forEach((g) => (g.entries || []).forEach((e) => ids.push(e.permissionId)));",
+				"const attempt = Number(env('npPublished') || 0);",
+				`if (!${js(expected)}.every((id) => ids.includes(id)) && attempt < ${PUBLISH_ATTEMPTS}) { pm.environment.set('npPublished', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }`,
+				"pm.environment.unset('npPublished');",
+				`pm.test('The tree of ProLife at Puma holds the permissions given here', () => ${js(expected)}.forEach((id) => pm.expect(ids, JSON.stringify(json)).to.include(id)));`],
+			["if (Number(pm.environment.get('npPublished') || 0) > 0) { setTimeout(() => {}, 500); }"]))
+	];
+}
+
+function permissionsOf(label, sessionVar, expected, isAfterChange){
 	return item(`${label}: the account permissions held`,
 		`query GetPermissions { GetPermissions(input: { accessToken: "{{${sessionVar}}}" }) { permissions } }`,
 		sessionVar, [
 			"const held = (((payload('GetPermissions') || {}).permissions) || []).filter((p) => p.startsWith('/AccountManagement')).sort();",
-			`pm.test(${js(expected.length ? 'Exactly what was given' : 'Nothing any more')}, () => pm.expect(held, JSON.stringify(json)).to.eql(${js(expected.slice().sort())}));`]);
+			...(isAfterChange ? settled(`JSON.stringify(held) === ${js(JSON.stringify(expected.slice().sort()))}`) : []),
+			`pm.test(${js(expected.length ? 'Exactly what was given' : 'Nothing any more')}, () => pm.expect(held, JSON.stringify(json)).to.eql(${js(expected.slice().sort())}));`],
+		isAfterChange ? SETTLE_WAIT : undefined);
 }
 
-function accountsOf(label, sessionVar, expected){
+function accountsOf(label, sessionVar, expected, isAfterChange){
 	return item(`${label}: the accounts read`,
 		'query AccountsList { AccountsList(input: { viewParams: { count: 500, offset: 0 } }) { items { id } } }',
 		sessionVar, [
 			"const read = (((payload('AccountsList') || {}).items) || []).map((i) => accounts[i.id]).filter((L) => !!L).sort();",
+			// Reading nothing may be a refusal of the list: the permission went away with the accounts
+			...(isAfterChange ? settled(`${expected.length ? 'errors.length === 0 && ' : ''}JSON.stringify(read) === ${js(JSON.stringify(expected))}`) : []),
 			...(expected.length
 				? [`pm.test(${js('The accounts of ' + expected.join(', ') + ' only')}, () => { pm.expect(errors, JSON.stringify(json)).to.have.length(0); pm.expect(read).to.eql(${js(expected)}); });`]
-				: ["pm.test('No account', () => pm.expect(read, JSON.stringify(json)).to.eql([]));"])]);
+				: ["pm.test('No account', () => pm.expect(read, JSON.stringify(json)).to.eql([]));"])],
+		isAfterChange ? SETTLE_WAIT : undefined);
 }
 
 function update(label, sessionVar, L, isAllowed){
@@ -228,13 +288,14 @@ const items = [
 		'query Authorization { Authorization(input: { login: "{{suLogin}}", password: "{{suPassword}}", productId: "{{productId}}" }) { token userId } }',
 		null, [`pm.test('SU authorized', () => pm.expect(payload('Authorization') && payload('Authorization').token, JSON.stringify(json)).to.be.a('string').and.not.empty);`,
 			"pm.environment.set('npSu', payload('Authorization').token);"],
-		["pm.environment.set('npRun', Date.now().toString(36));"]),
+		["pm.environment.set('npRun', Date.now().toString(36));", "pm.environment.unset('npSettle');", "pm.environment.unset('npPublished');"]),
 	item('The product permissions for the scopes of the organizations',
 		'query GetProductPermissions { GetProductPermissions(input: { productId: "{{productId}}" }) { groups { entries { permissionId } } errorMessage } }',
 		'npSu', [
 			"const ids = []; (((payload('GetProductPermissions') || {}).groups) || []).forEach((g) => (g.entries || []).forEach((e) => ids.push(e.permissionId)));",
 			`pm.test('The product declares the account permissions given here', () => ${js(VIEW.concat(CHANGE))}.forEach((id) => pm.expect(ids, JSON.stringify(json)).to.include(id)));`,
 			"pm.environment.set('npScope', JSON.stringify(ids));"]),
+	...publishedToPuma(),
 	...ORGS.flatMap(organization),
 	...connect('B', 'A'), ...connect('C', 'A'), ...connect('D', 'A'), ...connect('C', 'B'),
 
@@ -316,8 +377,8 @@ const items = [
 	item('A takes back what it gave B',
 		`mutation WithdrawContractPermissions { WithdrawContractPermissions(input: { tenantId: "{{npTA}}", contractId: "{{npContract}}", allocationId: "{{npAllocAB}}" }) ${COMMAND} }`,
 		'npOAToken', [accepted('WithdrawContractPermissions', 'Taken back')]),
-	permissionsOf('db in A after the take back', 'npDBinA', []),
-	accountsOf('db in A after the take back', 'npDBinA', []),
+	permissionsOf('db in A after the take back', 'npDBinA', [], true),
+	accountsOf('db in A after the take back', 'npDBinA', [], true),
 	...cannotEnter('db', 'A', 'after the take back'),
 	permissionsOf('da in B is not touched', 'npDAinB', VIEW.concat(CHANGE)),
 
@@ -326,10 +387,10 @@ const items = [
 	item('C leaves the contract at once',
 		'mutation GiveContractNotice { GiveContractNotice(input: { tenantId: "{{npTC}}", contractId: "{{npContract}}", reason: "The test ends the participation", isImmediate: true }) ' + COMMAND + ' }',
 		'npOCToken', [accepted('GiveContractNotice', 'C left')]),
-	permissionsOf('da in C after C left', 'npDAinC', []),
-	accountsOf('da in C after C left', 'npDAinC', []),
+	permissionsOf('da in C after C left', 'npDAinC', [], true),
+	accountsOf('da in C after C left', 'npDAinC', [], true),
 	...cannotEnter('da', 'C', 'after C left'),
-	permissionsOf('dc in B after C left', 'npDCinB', []),
+	permissionsOf('dc in B after C left', 'npDCinB', [], true),
 	...cannotEnter('dc', 'B', 'after C left'),
 	permissionsOf('da in B after C left', 'npDAinB', VIEW.concat(CHANGE)),
 	accountsOf('da in B after C left', 'npDAinB', ['B']),
