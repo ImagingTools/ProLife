@@ -174,6 +174,13 @@
                             </Values>
                         </Data>
                     </AttributeInfo>
+                    <AttributeInfo Id="GetDocumentShareTargetsPermissions" Type="Id[]" ExportId="">
+                        <Data IsEnabled="true">
+                            <Values>
+                                <Value>/LicenseManagement/Share</Value>
+                            </Values>
+                        </Data>
+                    </AttributeInfo>
                     <AttributeInfo Id="RevokeDocumentSharesPermissions" Type="Id[]" ExportId="">
                         <Data IsEnabled="true">
                             <Values>
