@@ -46,7 +46,9 @@ QHash<QByteArray, QString> GetPermissionFields(const prolifedata::CCustomerInfo&
 	if (addressProviderPtr != nullptr){
 		const imtbase::ICollectionInfo::Ids addressIds = addressProviderPtr->GetAddressList().GetElementIds();
 		const imtaccount::IAddress* addressPtr = addressIds.isEmpty() ? nullptr : addressProviderPtr->GetAddress(addressIds[0]);
-		if (addressPtr != nullptr){
+		// A save always gives an address: an empty one is no address
+		if (addressPtr != nullptr && (!addressPtr->GetCity().isEmpty() || !addressPtr->GetCountry().isEmpty()
+					|| !addressPtr->GetStreet().isEmpty() || addressPtr->GetPostalCode() > 0)){
 			address = QStringList{addressPtr->GetCity(), addressPtr->GetCountry(), addressPtr->GetStreet(), QString::number(addressPtr->GetPostalCode())}.join('\n');
 		}
 	}
@@ -486,9 +488,19 @@ bool CCustomerCollectionControllerComp::UpdateObjectFromRepresentationRequest(
 	// each changed field needs its own. A vendor is changed as a whole, with the permission of the command
 	const QHash<QByteArray, QString> previousFields = GetPermissionFields(*customerInfoPtr);
 
-	customerInfoPtr->ResetData();
+	// The change is made on a copy: the object changes only once it is allowed
+	istd::IChangeableUniquePtr candidatePtr = object.CloneMe();
+	prolifedata::CCustomerInfo* candidateInfoPtr = dynamic_cast<prolifedata::CCustomerInfo*>(candidatePtr.GetPtr());
+	if (candidateInfoPtr == nullptr){
+		errorMessage = QStringLiteral("Unable to update customer. Error: The customer could not be copied");
+		SendErrorMessage(0, errorMessage, "CCustomerCollectionControllerComp");
 
-	if (!FillObjectFromRepresentation(accountData, object, objectId, errorMessage)){
+		return false;
+	}
+
+	candidateInfoPtr->ResetData();
+
+	if (!FillObjectFromRepresentation(accountData, *candidateInfoPtr, objectId, errorMessage)){
 		errorMessage = QString("Unable to update customer. Error: '%1'").arg(errorMessage);
 		return false;
 	}
@@ -503,7 +515,7 @@ bool CCustomerCollectionControllerComp::UpdateObjectFromRepresentationRequest(
 		}
 
 		const imtauth::IUserInfo::FeatureIds heldPermissions = imtservergql::GetUserPermissions(*gqlContextPtr);
-		const QHash<QByteArray, QString> changedFields = GetPermissionFields(*customerInfoPtr);
+		const QHash<QByteArray, QString> changedFields = GetPermissionFields(*candidateInfoPtr);
 		QStringList deniedFields;
 		for (auto iter = changedFields.constBegin(); iter != changedFields.constEnd(); ++iter){
 			if (iter.value() != previousFields.value(iter.key())
@@ -519,6 +531,13 @@ bool CCustomerCollectionControllerComp::UpdateObjectFromRepresentationRequest(
 
 			return false;
 		}
+	}
+
+	if (!object.CopyFrom(*candidateInfoPtr)){
+		errorMessage = QStringLiteral("Unable to update customer. Error: The changes could not be applied");
+		SendErrorMessage(0, errorMessage, "CCustomerCollectionControllerComp");
+
+		return false;
 	}
 
 	return true;
