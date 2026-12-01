@@ -36,6 +36,7 @@
                                 <Value>ProLifeServerBase/RolesModelUpdateBridge</Value>
                                 <Value>ProLifeServerBase/GroupsModelUpdateBridge</Value>
                                 <Value>ProLifeServerBase/TicketNotificationProducer</Value>
+                                <Value>ProLifeServerBase/ContractShareChangesSubscriber</Value>
                             </Values>
                         </Data>
                     </AttributeInfo>

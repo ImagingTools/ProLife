@@ -537,7 +537,7 @@
             </Data>
         </Element>
         <Element Id="ContractShareChangesSubscriber" PackageId="ImtClientGqlPck" ComponentId="ModelSubscriber">
-            <Data IsEnabled="true" Flags="1">
+            <Data IsEnabled="true" Flags="0">
                 <AttributeInfoMap>
                     <AttributeInfo Id="Command" Type="Id[]" ExportId="">
                         <Data IsEnabled="true">
@@ -2120,6 +2120,7 @@
                                             <Value>MigrationController25</Value>
                                             <Value>MigrationController26</Value>
                                             <Value>MigrationController27</Value>
+                                            <Value>MigrationController28</Value>
                                         </Values>
                                     </Data>
                                 </AttributeInfo>
@@ -2503,6 +2504,30 @@
                                 </AttributeInfo>
                                 <AttributeInfo Id="To" Type="Integer" ExportId="">
                                     <Data IsEnabled="true" Value="27"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="TracingConfiguration" Type="Reference" ExportId="TracingConfiguration">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                            </AttributeInfoMap>
+                        </Data>
+                    </Element>
+                    <Element Id="MigrationController28" PackageId="ImtDatabasePck" ComponentId="MigrationController">
+                        <Data IsEnabled="true" Flags="0">
+                            <AttributeInfoMap>
+                                <AttributeInfo Id="DatabaseEngine" Type="Reference" ExportId="DatabaseEngine">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="From" Type="Integer" ExportId="">
+                                    <Data IsEnabled="true" Value="28"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="MigrationFolderPath" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="MigrationFilePath"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="To" Type="Integer" ExportId="">
+                                    <Data IsEnabled="true" Value="28"/>
                                 </AttributeInfo>
                                 <AttributeInfo Id="TracingConfiguration" Type="Reference" ExportId="TracingConfiguration">
                                     <Data IsEnabled="false"/>
@@ -3208,6 +3233,7 @@
         <Component ExportedId="PumaDatabaseConnector" ComponentId="PumaDatabaseConnector"/>
         <Component ExportedId="RolesModelUpdateBridge" ComponentId="RolesModelUpdateBridge"/>
         <Component ExportedId="UsersModelUpdateBridge" ComponentId="UsersModelUpdateBridge"/>
+        <Component ExportedId="ContractShareChangesSubscriber" ComponentId="ContractShareChangesSubscriber"/>
         <Component ExportedId="WebSocketServerFramework" ComponentId="AuthorizableServerFramework/WebSocketServerFramework"/>
         <Component ExportedId="TicketNotificationProducer" ComponentId="AuthorizableServerFramework/TicketNotificationProducer"/>
     </ExportedComponents>
