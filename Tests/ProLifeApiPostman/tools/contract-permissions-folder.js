@@ -6,7 +6,8 @@
 // nothing. Every receiver gives what it received to a group of its own. Then a member of each group works in
 // the organizations that gave: what it holds there, the accounts it reads and the account it may change are
 // checked in its own session; so are the members outside the groups, the time before the conclusion, a taken
-// back allocation and a party that leaves.
+// back allocation and a party that leaves. At the end A gives B and D the template of its role at once through the
+// product server, and a change of the template reaches the open session of the delegate of D.
 const fs = require('fs');
 const path = require('path');
 
@@ -257,7 +258,7 @@ function permissionsOf(label, sessionVar, expected, isAfterChange){
 		`query GetPermissions { GetPermissions(input: { accessToken: "{{${sessionVar}}}" }) { permissions } }`,
 		sessionVar, [
 			"const held = (((payload('GetPermissions') || {}).permissions) || []).filter((p) => p.startsWith('/AccountManagement')).sort();",
-			...(isAfterChange ? settled(`JSON.stringify(held) === ${js(JSON.stringify(expected.slice().sort()))}`) : []),
+			...(isAfterChange ? settled(`JSON.stringify(held) === JSON.stringify(${js(expected.slice().sort())})`) : []),
 			`pm.test(${js(expected.length ? 'Exactly what was given' : 'Nothing any more')}, () => pm.expect(held, JSON.stringify(json)).to.eql(${js(expected.slice().sort())}));`],
 		isAfterChange ? SETTLE_WAIT : undefined);
 }
@@ -396,8 +397,40 @@ const items = [
 	accountsOf('da in B after C left', 'npDAinB', ['B']),
 	item('The contract of A, B and D is still in force',
 		'query GetContract { GetContract(input: { tenantId: "{{npTA}}", contractId: "{{npContract}}" }) { contract { state } errorMessage } }',
-		'npOAToken', ["pm.test('Active', () => pm.expect(((payload('GetContract') || {}).contract || {}).state, JSON.stringify(json)).to.eql('Active'));"])
+		'npOAToken', ["pm.test('Active', () => pm.expect(((payload('GetContract') || {}).contract || {}).state, JSON.stringify(json)).to.eql('Active'));"]),
+
+	// A gives B and D the same permissions by the template of its role, through the product server; a change of the
+	// template reaches the open session of the delegate of D
+	saveTemplate('A makes the role Subscriber with the account view', false, VIEW),
+	item('A gives the template to B and D at once',
+		'mutation GiveContractPermissionsToMany { GiveContractPermissionsToMany(input: { tenantId: "{{npTA}}", templateRoleId: "{{npRole}}", targets: [{ contractId: "{{npContract}}", granteeTenantId: "{{npTB}}" }, { contractId: "{{npContract}}", granteeTenantId: "{{npTD}}" }] }) { success errorMessage results { granteeTenantId allocationId status errorMessage } } }',
+		'npOAToken', [
+			accepted('GiveContractPermissionsToMany', 'Tried'),
+			"const results = (payload('GiveContractPermissionsToMany') || {}).results || [];",
+			"pm.test('Given to both', () => pm.expect(results.map((r) => r.status), JSON.stringify(json)).to.eql(['Done', 'Done']));",
+			"pm.environment.set('npAllocTD', (results[1] || {}).allocationId || '');"]),
+	item('D gives the template of A to its group',
+		`mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: "{{npTD}}", contractId: "{{npContract}}", allocationId: "{{npAllocTD}}", groupIds: ["{{npGD}}"] }) ${COMMAND} }`,
+		'npODToken', [accepted('SetContractAllocationGroups', 'The group receives the template')]),
+	...enter('dd', 'A', 'npDDinA'),
+	permissionsOf('dd in A by the template', 'npDDinA', VIEW, true),
+	saveTemplate('A adds the account change to the template', true, VIEW.concat(CHANGE)),
+	permissionsOf('dd in A after the template changed', 'npDDinA', VIEW.concat(CHANGE), true),
+	saveTemplate('A empties the template', true, []),
+	permissionsOf('dd in A after the template was emptied', 'npDDinA', [], true)
 ];
+
+// A role of A whose template the allocations follow; an existing one tells how many allocations followed it
+function saveTemplate(label, isExisting, permissions){
+	const roleId = isExisting ? 'roleId: "{{npRole}}", ' : '';
+	return item(label,
+		`mutation SavePartyRole { SavePartyRole(input: { tenantId: "{{npTA}}", role: { ${roleId}name: "Subscriber {{npRun}}", isPartyRole: true, isLinkRole: true, templatePermissionIds: ${gql(permissions)} } }) { success itemId errorMessage changedAllocationCount failedAllocationMessages } }`,
+		'npOAToken', [
+			accepted('SavePartyRole', 'Saved'),
+			...(isExisting
+				? ["pm.test('Both allocations follow the template', () => { pm.expect(payload('SavePartyRole').changedAllocationCount, JSON.stringify(json)).to.eql(2); pm.expect(payload('SavePartyRole').failedAllocationMessages || []).to.eql([]); });"]
+				: ["pm.environment.set('npRole', payload('SavePartyRole').itemId);"])]);
+}
 
 const raw = fs.readFileSync(collectionPath, 'utf8');
 const collection = JSON.parse(raw);
