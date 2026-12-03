@@ -127,7 +127,7 @@ const COMMAND = '{ success contractId revision errorMessage }';
 const link = (a, b, ra, rb) => `{ tenantAId: "{{npT${a}}}", tenantBId: "{{npT${b}}}", roleAId: "${ra}", roleBId: "${rb}" }`;
 const draft = `{ name: "Four organizations {{npRun}}", typeId: "Services", parties: [{ tenantId: "{{npTA}}", roleId: "Customer" }, { tenantId: "{{npTB}}", roleId: "ServiceProvider" },`
 	+ ` { tenantId: "{{npTC}}", roleId: "ServiceProvider" }, { tenantId: "{{npTD}}", roleId: "ServiceProvider" }],`
-	+ ` links: [${link('A', 'B', 'Customer', 'ServiceProvider')}, ${link('A', 'C', 'Customer', 'ServiceProvider')}, ${link('A', 'D', 'Customer', 'ServiceProvider')}, ${link('B', 'C', 'ServiceProvider', 'ServiceProvider')}] }`;
+	+ ` links: [${link('A', 'B', 'Customer', '{{npRole}}')}, ${link('A', 'C', 'Customer', 'ServiceProvider')}, ${link('A', 'D', 'Customer', '{{npRole}}')}, ${link('B', 'C', 'ServiceProvider', 'ServiceProvider')}] }`;
 
 const give = (from, to, permissions) =>
 	`mutation GiveContractPermissions { GiveContractPermissions(input: { tenantId: "{{npT${from}}}", contractId: "{{npContract}}", granteeTenantId: "{{npT${to}}}", permissionIds: ${gql(permissions)} }) ${COMMAND} }`;
@@ -300,6 +300,8 @@ const items = [
 	...ORGS.flatMap(organization),
 	...connect('B', 'A'), ...connect('C', 'A'), ...connect('D', 'A'), ...connect('C', 'B'),
 
+	// B and D are subscribers of A by their links: the template of the role is given to the parties in it only
+	saveTemplate('A makes the role Subscriber with the account view', false, VIEW),
 	item('A drafts the contract of the four',
 		`mutation CreateContract { CreateContract(input: { tenantId: "{{npTA}}", draft: ${draft} }) ${COMMAND} }`,
 		'npOAToken', [accepted('CreateContract', 'Drafted'), "pm.environment.set('npContract', payload('CreateContract').contractId);", "pm.environment.set('npRev', payload('CreateContract').revision);"]),
@@ -399,9 +401,8 @@ const items = [
 		'query GetContract { GetContract(input: { tenantId: "{{npTA}}", contractId: "{{npContract}}" }) { contract { state } errorMessage } }',
 		'npOAToken', ["pm.test('Active', () => pm.expect(((payload('GetContract') || {}).contract || {}).state, JSON.stringify(json)).to.eql('Active'));"]),
 
-	// A gives B and D the same permissions by the template of its role, through the product server; a change of the
+	// A gives B and D the same permissions by the template of their role, through the product server; a change of the
 	// template reaches the open session of the delegate of D
-	saveTemplate('A makes the role Subscriber with the account view', false, VIEW),
 	item('A gives the template to B and D at once',
 		'mutation GiveContractPermissionsToMany { GiveContractPermissionsToMany(input: { tenantId: "{{npTA}}", templateRoleId: "{{npRole}}", targets: [{ contractId: "{{npContract}}", granteeTenantId: "{{npTB}}" }, { contractId: "{{npContract}}", granteeTenantId: "{{npTD}}" }] }) { success errorMessage results { granteeTenantId allocationId status errorMessage } } }',
 		'npOAToken', [

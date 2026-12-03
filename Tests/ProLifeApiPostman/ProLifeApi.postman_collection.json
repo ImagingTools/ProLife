@@ -28995,6 +28995,65 @@
           "response": []
         },
         {
+          "name": "NP: A makes the role Subscriber with the account view",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"Saved\", () => pm.expect(ok('SavePartyRole'), JSON.stringify(json)).to.eql(true));",
+                  "  pm.environment.set('npRole', payload('SavePartyRole').itemId);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SavePartyRole { SavePartyRole(input: { tenantId: \"{{npTA}}\", role: { name: \"Subscriber {{npRun}}\", isPartyRole: true, isLinkRole: true, templatePermissionIds: [\"/AccountManagement/ViewPage\",\"/AccountManagement/View\"] } }) { success itemId errorMessage changedAllocationCount failedAllocationMessages } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "NP: A drafts the contract of the four",
           "event": [
             {
@@ -29026,7 +29085,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation CreateContract { CreateContract(input: { tenantId: \"{{npTA}}\", draft: { name: \"Four organizations {{npRun}}\", typeId: \"Services\", parties: [{ tenantId: \"{{npTA}}\", roleId: \"Customer\" }, { tenantId: \"{{npTB}}\", roleId: \"ServiceProvider\" }, { tenantId: \"{{npTC}}\", roleId: \"ServiceProvider\" }, { tenantId: \"{{npTD}}\", roleId: \"ServiceProvider\" }], links: [{ tenantAId: \"{{npTA}}\", tenantBId: \"{{npTB}}\", roleAId: \"Customer\", roleBId: \"ServiceProvider\" }, { tenantAId: \"{{npTA}}\", tenantBId: \"{{npTC}}\", roleAId: \"Customer\", roleBId: \"ServiceProvider\" }, { tenantAId: \"{{npTA}}\", tenantBId: \"{{npTD}}\", roleAId: \"Customer\", roleBId: \"ServiceProvider\" }, { tenantAId: \"{{npTB}}\", tenantBId: \"{{npTC}}\", roleAId: \"ServiceProvider\", roleBId: \"ServiceProvider\" }] } }) { success contractId revision errorMessage } }",
+                "query": "mutation CreateContract { CreateContract(input: { tenantId: \"{{npTA}}\", draft: { name: \"Four organizations {{npRun}}\", typeId: \"Services\", parties: [{ tenantId: \"{{npTA}}\", roleId: \"Customer\" }, { tenantId: \"{{npTB}}\", roleId: \"ServiceProvider\" }, { tenantId: \"{{npTC}}\", roleId: \"ServiceProvider\" }, { tenantId: \"{{npTD}}\", roleId: \"ServiceProvider\" }], links: [{ tenantAId: \"{{npTA}}\", tenantBId: \"{{npTB}}\", roleAId: \"Customer\", roleBId: \"{{npRole}}\" }, { tenantAId: \"{{npTA}}\", tenantBId: \"{{npTC}}\", roleAId: \"Customer\", roleBId: \"ServiceProvider\" }, { tenantAId: \"{{npTA}}\", tenantBId: \"{{npTD}}\", roleAId: \"Customer\", roleBId: \"{{npRole}}\" }, { tenantAId: \"{{npTB}}\", tenantBId: \"{{npTC}}\", roleAId: \"ServiceProvider\", roleBId: \"ServiceProvider\" }] } }) { success contractId revision errorMessage } }",
                 "variables": ""
               }
             },
@@ -34354,65 +34413,6 @@
               "mode": "graphql",
               "graphql": {
                 "query": "query GetContract { GetContract(input: { tenantId: \"{{npTA}}\", contractId: \"{{npContract}}\" }) { contract { state } errorMessage } }",
-                "variables": ""
-              }
-            },
-            "url": "{{baseUrl}}/graphql",
-            "auth": {
-              "type": "apikey",
-              "apikey": [
-                {
-                  "key": "key",
-                  "value": "x-authentication-token",
-                  "type": "string"
-                },
-                {
-                  "key": "value",
-                  "value": "{{npOAToken}}",
-                  "type": "string"
-                },
-                {
-                  "key": "in",
-                  "value": "header",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "NP: A makes the role Subscriber with the account view",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "(function () {",
-                  "  const json = pm.response.json();",
-                  "  const data = json.data || {};",
-                  "  const errors = json.errors || [];",
-                  "  function payload(name) { return data[name]; }",
-                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
-                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
-                  "  const env = (key) => pm.environment.get(key);",
-                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
-                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
-                  "  pm.test(\"Saved\", () => pm.expect(ok('SavePartyRole'), JSON.stringify(json)).to.eql(true));",
-                  "  pm.environment.set('npRole', payload('SavePartyRole').itemId);",
-                  "})();"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "mutation SavePartyRole { SavePartyRole(input: { tenantId: \"{{npTA}}\", role: { name: \"Subscriber {{npRun}}\", isPartyRole: true, isLinkRole: true, templatePermissionIds: [\"/AccountManagement/ViewPage\",\"/AccountManagement/View\"] } }) { success itemId errorMessage changedAllocationCount failedAllocationMessages } }",
                 "variables": ""
               }
             },
