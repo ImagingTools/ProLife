@@ -4,5 +4,6 @@
         "${PROLIFEDIR}/AuxInclude/${TARGETNAME}/GeneratedFiles/prolifesdl/SDL/1.0/QML/generation_info.json"
     ],
     "dirs": [
-    ]
+    ],
+    "translation_dir": "../../../Impl/ProLifeLoc/Translations"
 }
