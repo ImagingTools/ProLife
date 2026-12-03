@@ -300,8 +300,10 @@ const items = [
 	...ORGS.flatMap(organization),
 	...connect('B', 'A'), ...connect('C', 'A'), ...connect('D', 'A'), ...connect('C', 'B'),
 
-	// B and D are subscribers of A by their links: the template of the role is given to the parties in it only
-	saveTemplate('A makes the role Subscriber with the account view', false, VIEW),
+	// B and D are subscribers of A by their links: the template of the role is given to the parties in it only.
+	// The template grants a role of A in the product: the account view
+	organizationRole('A makes its role Account viewer', false, VIEW),
+	saveTemplate('A makes the role Subscriber granting its role Account viewer'),
 	item('A drafts the contract of the four',
 		`mutation CreateContract { CreateContract(input: { tenantId: "{{npTA}}", draft: ${draft} }) ${COMMAND} }`,
 		'npOAToken', [accepted('CreateContract', 'Drafted'), "pm.environment.set('npContract', payload('CreateContract').contractId);", "pm.environment.set('npRev', payload('CreateContract').revision);"]),
@@ -415,22 +417,27 @@ const items = [
 		'npODToken', [accepted('SetContractAllocationGroups', 'The group receives the template')]),
 	...enter('dd', 'A', 'npDDinA'),
 	permissionsOf('dd in A by the template', 'npDDinA', VIEW, true),
-	saveTemplate('A adds the account change to the template', true, VIEW.concat(CHANGE)),
+	organizationRole('A adds the account change to its role: the template follows', true, VIEW.concat(CHANGE)),
 	permissionsOf('dd in A after the template changed', 'npDDinA', VIEW.concat(CHANGE), true),
-	saveTemplate('A empties the template', true, []),
+	organizationRole('A empties its role', true, []),
 	permissionsOf('dd in A after the template was emptied', 'npDDinA', [], true)
 ];
 
-// A role of A whose template the allocations follow; an existing one tells how many allocations followed it
-function saveTemplate(label, isExisting, permissions){
-	const roleId = isExisting ? 'roleId: "{{npRole}}", ' : '';
+// A role of A in the product; the allocations given by the template granting it follow its change
+function organizationRole(label, isExisting, permissions){
+	const mutation = isExisting ? 'RoleUpdate' : 'RoleAdd';
+	const list = permissions.map((p) => `{id: ${gql(p)}, direct: true}`).join(', ');
 	return item(label,
-		`mutation SavePartyRole { SavePartyRole(input: { tenantId: "{{npTA}}", role: { ${roleId}name: "Subscriber {{npRun}}", isPartyRole: true, isLinkRole: true, templatePermissionIds: ${gql(permissions)} } }) { success itemId errorMessage changedAllocationCount failedAllocationMessages } }`,
-		'npOAToken', [
-			accepted('SavePartyRole', 'Saved'),
-			...(isExisting
-				? ["pm.test('Both allocations follow the template', () => { pm.expect(payload('SavePartyRole').changedAllocationCount, JSON.stringify(json)).to.eql(2); pm.expect(payload('SavePartyRole').failedAllocationMessages || []).to.eql([]); });"]
-				: ["pm.environment.set('npRole', payload('SavePartyRole').itemId);"])]);
+		`mutation ${mutation} { ${mutation}(input: { typeId: "Role", productId: "{{productId}}", id: "{{npOrgRole}}", item: { id: "{{npOrgRole}}", name: "Account viewer {{npRun}}", roleId: "NpAccountViewer{{npRun}}", productId: "{{productId}}", parentRoles: [], permissions: [${list}], isDefault: false, isGuest: false } }) { id } }`,
+		'npOAToken', [`pm.test('Saved', () => pm.expect(errors.length === 0 && payload('${mutation}') && payload('${mutation}').id, JSON.stringify(json)).to.eql(env('npOrgRole')));`],
+		isExisting ? null : ["pm.environment.set('npOrgRole', pm.variables.replaceIn('{{$guid}}'));"]);
+}
+
+// A role of the parties of A whose template grants its role
+function saveTemplate(label){
+	return item(label,
+		`mutation SavePartyRole { SavePartyRole(input: { tenantId: "{{npTA}}", role: { name: "Subscriber {{npRun}}", isPartyRole: true, isLinkRole: true, grantedRoleIds: ["{{npOrgRole}}"] } }) { success itemId errorMessage } }`,
+		'npOAToken', [accepted('SavePartyRole', 'Saved'), "pm.environment.set('npRole', payload('SavePartyRole').itemId);"]);
 }
 
 const raw = fs.readFileSync(collectionPath, 'utf8');

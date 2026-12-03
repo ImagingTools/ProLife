@@ -28995,7 +28995,74 @@
           "response": []
         },
         {
-          "name": "NP: A makes the role Subscriber with the account view",
+          "name": "NP: A makes its role Account viewer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('npOrgRole', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test('Saved', () => pm.expect(errors.length === 0 && payload('RoleAdd') && payload('RoleAdd').id, JSON.stringify(json)).to.eql(env('npOrgRole')));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RoleAdd { RoleAdd(input: { typeId: \"Role\", productId: \"{{productId}}\", id: \"{{npOrgRole}}\", item: { id: \"{{npOrgRole}}\", name: \"Account viewer {{npRun}}\", roleId: \"NpAccountViewer{{npRun}}\", productId: \"{{productId}}\", parentRoles: [], permissions: [{id: \"/AccountManagement/ViewPage\", direct: true}, {id: \"/AccountManagement/View\", direct: true}], isDefault: false, isGuest: false } }) { id } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: A makes the role Subscriber granting its role Account viewer",
           "event": [
             {
               "listen": "test",
@@ -29025,7 +29092,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation SavePartyRole { SavePartyRole(input: { tenantId: \"{{npTA}}\", role: { name: \"Subscriber {{npRun}}\", isPartyRole: true, isLinkRole: true, templatePermissionIds: [\"/AccountManagement/ViewPage\",\"/AccountManagement/View\"] } }) { success itemId errorMessage changedAllocationCount failedAllocationMessages } }",
+                "query": "mutation SavePartyRole { SavePartyRole(input: { tenantId: \"{{npTA}}\", role: { name: \"Subscriber {{npRun}}\", isPartyRole: true, isLinkRole: true, grantedRoleIds: [\"{{npOrgRole}}\"] } }) { success itemId errorMessage } }",
                 "variables": ""
               }
             },
@@ -34732,7 +34799,7 @@
           "response": []
         },
         {
-          "name": "NP: A adds the account change to the template",
+          "name": "NP: A adds the account change to its role: the template follows",
           "event": [
             {
               "listen": "test",
@@ -34749,8 +34816,7 @@
                   "  const env = (key) => pm.environment.get(key);",
                   "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
                   "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
-                  "  pm.test(\"Saved\", () => pm.expect(ok('SavePartyRole'), JSON.stringify(json)).to.eql(true));",
-                  "  pm.test('Both allocations follow the template', () => { pm.expect(payload('SavePartyRole').changedAllocationCount, JSON.stringify(json)).to.eql(2); pm.expect(payload('SavePartyRole').failedAllocationMessages || []).to.eql([]); });",
+                  "  pm.test('Saved', () => pm.expect(errors.length === 0 && payload('RoleUpdate') && payload('RoleUpdate').id, JSON.stringify(json)).to.eql(env('npOrgRole')));",
                   "})();"
                 ]
               }
@@ -34762,7 +34828,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation SavePartyRole { SavePartyRole(input: { tenantId: \"{{npTA}}\", role: { roleId: \"{{npRole}}\", name: \"Subscriber {{npRun}}\", isPartyRole: true, isLinkRole: true, templatePermissionIds: [\"/AccountManagement/ViewPage\",\"/AccountManagement/View\",\"/AccountManagement/Edit/Change/CustomerId\",\"/AccountManagement/Edit/Change/Description\",\"/AccountManagement/Edit/Change/Name\",\"/AccountManagement/Edit/Change/Email\",\"/AccountManagement/Edit/Change/CompanyAddress\",\"/AccountManagement/Edit/Change/Groups\"] } }) { success itemId errorMessage changedAllocationCount failedAllocationMessages } }",
+                "query": "mutation RoleUpdate { RoleUpdate(input: { typeId: \"Role\", productId: \"{{productId}}\", id: \"{{npOrgRole}}\", item: { id: \"{{npOrgRole}}\", name: \"Account viewer {{npRun}}\", roleId: \"NpAccountViewer{{npRun}}\", productId: \"{{productId}}\", parentRoles: [], permissions: [{id: \"/AccountManagement/ViewPage\", direct: true}, {id: \"/AccountManagement/View\", direct: true}, {id: \"/AccountManagement/Edit/Change/CustomerId\", direct: true}, {id: \"/AccountManagement/Edit/Change/Description\", direct: true}, {id: \"/AccountManagement/Edit/Change/Name\", direct: true}, {id: \"/AccountManagement/Edit/Change/Email\", direct: true}, {id: \"/AccountManagement/Edit/Change/CompanyAddress\", direct: true}, {id: \"/AccountManagement/Edit/Change/Groups\", direct: true}], isDefault: false, isGuest: false } }) { id } }",
                 "variables": ""
               }
             },
@@ -34862,7 +34928,7 @@
           "response": []
         },
         {
-          "name": "NP: A empties the template",
+          "name": "NP: A empties its role",
           "event": [
             {
               "listen": "test",
@@ -34879,8 +34945,7 @@
                   "  const env = (key) => pm.environment.get(key);",
                   "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
                   "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
-                  "  pm.test(\"Saved\", () => pm.expect(ok('SavePartyRole'), JSON.stringify(json)).to.eql(true));",
-                  "  pm.test('Both allocations follow the template', () => { pm.expect(payload('SavePartyRole').changedAllocationCount, JSON.stringify(json)).to.eql(2); pm.expect(payload('SavePartyRole').failedAllocationMessages || []).to.eql([]); });",
+                  "  pm.test('Saved', () => pm.expect(errors.length === 0 && payload('RoleUpdate') && payload('RoleUpdate').id, JSON.stringify(json)).to.eql(env('npOrgRole')));",
                   "})();"
                 ]
               }
@@ -34892,7 +34957,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation SavePartyRole { SavePartyRole(input: { tenantId: \"{{npTA}}\", role: { roleId: \"{{npRole}}\", name: \"Subscriber {{npRun}}\", isPartyRole: true, isLinkRole: true, templatePermissionIds: [] } }) { success itemId errorMessage changedAllocationCount failedAllocationMessages } }",
+                "query": "mutation RoleUpdate { RoleUpdate(input: { typeId: \"Role\", productId: \"{{productId}}\", id: \"{{npOrgRole}}\", item: { id: \"{{npOrgRole}}\", name: \"Account viewer {{npRun}}\", roleId: \"NpAccountViewer{{npRun}}\", productId: \"{{productId}}\", parentRoles: [], permissions: [], isDefault: false, isGuest: false } }) { id } }",
                 "variables": ""
               }
             },
