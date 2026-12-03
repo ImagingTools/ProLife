@@ -52,38 +52,27 @@ list(APPEND webdirs ${buildwebdir}/src/prolifeHardwareConfigurationCollectionDoc
 list(APPEND webdirs ${PROJECT_SOURCE_DIR}/../../../../Impl/ProLifeLoc/Translations)
 list(APPEND webdirs ${buildwebdir}/Resources/Translations)
 
-option(USE_NEW_WEB "Use new web compilation (jq_compile_web)" OFF)
-
 if(DEFINED WEB_COMPILE AND WEB_COMPILE)
 	add_compile_definitions(WEB_COMPILE)
-	set(resname "prolife")
-	if(USE_NEW_WEB)
-		# jq_compile_web derives the Qt resource name from resname, and Q_INIT_RESOURCE
-		# in the applications expects ${PROJECT_NAME}Web.
-		set(resname "${PROJECT_NAME}")
-		set(inputjs "${PROLIFEDIR}/Qml/Include/prolifeqml/prolife.json")
-		set(appicon "../Icons/ProLifeIcon.svg")
-		set(dataroot "/ProLife/Views/")
-		set(startqml "${PROLIFEDIR}/Qml/Include/prolifeqml/ProLifeWeb.qml")
-		# overridden by JQML_VERSION and JQML_WEB_ALL_VERSIONS
-		set(jqmlversion "v5")
-		set(jqmlallversions ON)
+	# jq_compile_web derives the Qt resource name from resname, and Q_INIT_RESOURCE
+	# in the applications expects ${PROJECT_NAME}Web.
+	set(resname "${PROJECT_NAME}")
+	set(inputjs "${PROLIFEDIR}/Qml/Include/prolifeqml/prolife.json")
+	set(appicon "../Icons/ProLifeIcon.svg")
+	set(dataroot "/ProLife/Views/")
+	set(startqml "${PROLIFEDIR}/Qml/Include/prolifeqml/ProLifeWeb.qml")
+	# overridden by JQML_VERSION and JQML_WEB_ALL_VERSIONS
+	set(jqmlversion "v5")
+	set(jqmlallversions ON)
 
-		jq_compile_web(
-			"${webdirs}"
-			"${buildwebdir}"
-			"${resname}"
-			"${inputjs}"
-			"${appicon}"
-			"${dataroot}"
-			"${startqml}"
-		)
-	else()
-		jqml_compile_web2(
-			"${webdirs}"
-			"${buildwebdir}"
-			"${resname}"
-		)
-	endif()
+	jq_compile_web(
+		"${webdirs}"
+		"${buildwebdir}"
+		"${resname}"
+		"${inputjs}"
+		"${appicon}"
+		"${dataroot}"
+		"${startqml}"
+	)
 endif()
 
