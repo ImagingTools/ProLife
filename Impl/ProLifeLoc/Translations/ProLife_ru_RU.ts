@@ -3494,6 +3494,18 @@
 <context>
     <name>TableExportController</name>
     <message>
+        <source>In use</source>
+        <translation>Используется</translation>
+    </message>
+    <message>
+        <source>Paired</source>
+        <translation>Привязана</translation>
+    </message>
+    <message>
+        <source>Not paired</source>
+        <translation>Не привязана</translation>
+    </message>
+    <message>
         <source>CSV files (*.csv)</source>
         <translation>Файлы CSV (*.csv)</translation>
     </message>

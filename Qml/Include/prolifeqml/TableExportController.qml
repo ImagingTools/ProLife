@@ -9,8 +9,7 @@ import imtbaseImtBaseTypesSdl 1.0
 import prolifeCollectionExportSdl 1.0
 
 // Export of the table of a collection view to an Excel (XLSX) or CSV file.
-// The server writes one row per document with all fields of the document;
-// the selection params of the table (filter, sorting and the other enabled filters)
+// The server uses the visible columns and selection params of the table
 // and the headers of its list query (e.g. the sharing scope) are sent along.
 Item {
 	id: controller
@@ -30,8 +29,15 @@ Item {
 	}
 
 	function requestExport(format){
+		let columns = controller.getVisibleColumnIds()
+		if (!columns.length){
+			PopupManager.addErrorMessage(qsTr("The table could not be exported"), true)
+			return
+		}
+
 		exportInput.m_collectionId = controller.collectionView.collectionId
 		exportInput.m_format = format
+		exportInput.m_columnIds = columns
 
 		// the same selection params as in the list query of the table (see CollectionView)
 		let paramsSet = paramsSetComp.createObject(controller)
@@ -57,6 +63,21 @@ Item {
 		exportInput.m_selectionParams = null
 		paramsSetController.paramsSet = null
 		paramsSet.destroy()
+	}
+
+	function getVisibleColumnIds(){
+		let table = controller.collectionView.table
+		let columns = []
+		if (table && table.headers){
+			for (let i = 0; i < table.headers.getItemsCount(); i++){
+				let id = table.getHeaderId(i)
+				if (id && id !== "n" && table.widthDecoratorDynamic.getData("Width", i) !== 0){
+					columns.push(id)
+				}
+			}
+		}
+
+		return columns
 	}
 
 	function saveFile(fileName, base64Data){

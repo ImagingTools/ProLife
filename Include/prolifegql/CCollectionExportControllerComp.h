@@ -23,9 +23,8 @@ namespace prolifegql
 /**
 	Export of a table to a CSV or XLSX file (GraphQL query ExportCollection).
 
-	Every document of the collection that matches the filter of the table is one row; the columns
-	are all the fields of the documents, in the JSON form in which the documents are stored in the
-	database (see prolifedata::CDocumentTableExporter).
+	Every document that matches the table's filters is one row. The columns and values are
+	taken from the collection's table representation.
 
 	The exportable tables and the permission needed to export each of them:
 	Accounts (/AccountManagement/View), Devices (/SensorManagement/View),
@@ -78,6 +77,8 @@ private:
 	bool ReadDocuments(
 				const imtbase::IObjectCollection& collection,
 				const iprm::IParamsSet& filterParams,
+				const ICollectionExportProvider::Columns& columns,
+				const ICollectionExportProvider::RowReader& readRow,
 				prolifedata::CDocumentTableExporter& exporter,
 				bool& isTruncated) const;
 	bool CheckViewPermission(const ::imtgql::CGqlRequest& gqlRequest, const CollectionInfo& collectionInfo) const;

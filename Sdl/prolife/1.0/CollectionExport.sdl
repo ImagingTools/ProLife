@@ -9,12 +9,14 @@ import {
 	"../../../../ImtCore/Sdl/imtbase/1.0/ImtCollection.sdl"
 }
 
-## Export of a table: one row per document, all fields of the document as columns.
+## Export the columns and displayed values of a collection table.
 input CollectionExportInput {
 	## ID of the collection behind the table, e.g. "Accounts", "Devices", "SoftwareProducts".
 	collectionId: ID!
 	## "xlsx" or "csv".
 	format: String!
+	## Visible columns in their current table order. If omitted, use the table's default columns.
+	columnIds: [ID]
 	## Selection params of the table (filter, sorting and the other enabled filters), as sent with the list query;
 	## all documents that match them are exported.
 	selectionParams: ParamsSet

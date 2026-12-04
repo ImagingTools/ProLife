@@ -63,6 +63,15 @@ CDocumentTableExporter::CDocumentTableExporter()
 }
 
 
+CDocumentTableExporter::CDocumentTableExporter(const QStringList& columns)
+	:m_columns(columns)
+{
+	for (int index = 0; index < m_columns.count(); ++index){
+		m_columnIndexes.insert(m_columns[index], index);
+	}
+}
+
+
 void CDocumentTableExporter::Reset()
 {
 	m_columns.clear();
@@ -89,6 +98,17 @@ void CDocumentTableExporter::AddDocument(const QByteArray& documentId, const QJs
 		row.insert(columnIndex, field.second);
 	}
 
+	m_rows.append(row);
+}
+
+
+void CDocumentTableExporter::AddRow(const QList<QJsonValue>& values)
+{
+	QHash<int, QJsonValue> row;
+	const int count = qMin(values.count(), m_columns.count());
+	for (int column = 0; column < count; ++column){
+		row.insert(column, values[column]);
+	}
 	m_rows.append(row);
 }
 

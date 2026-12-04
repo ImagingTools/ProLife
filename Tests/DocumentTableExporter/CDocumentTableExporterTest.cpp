@@ -97,6 +97,17 @@ private slots:
 		QVERIFY(text.contains("4.5"));
 	}
 
+	void testDisplayColumns()
+	{
+		const QStringList headings{"Customer", "Order"};
+		prolifedata::CDocumentTableExporter exporter(headings);
+		exporter.AddRow({QStringLiteral("Customer name"), QStringLiteral("000012")});
+
+		QCOMPARE(exporter.GetColumns(), headings);
+		QCOMPARE(exporter.CreateCsv().mid(3), QByteArray("Customer;Order\r\nCustomer name;000012\r\n"));
+		QVERIFY(exporter.CreateXlsx().startsWith("PK\x03\x04"));
+	}
+
 	void testCrc32()
 	{
 		QCOMPARE(prolifedata::CDocumentTableExporter::CalculateCrc32("123456789"), quint32(0xCBF43926));

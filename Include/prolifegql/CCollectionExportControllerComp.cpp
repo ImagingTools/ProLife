@@ -1,10 +1,10 @@
 #include <prolifegql/CCollectionExportControllerComp.h>
 #include <GeneratedFiles/prolifesdl/SDL/1.0/CPP/CollectionExport.h>
 
+#include <algorithm>
 
 // Qt includes
 #include <QtCore/QDateTime>
-#include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QSet>
 
@@ -15,8 +15,8 @@
 #include <imtauth/CUserInfo.h>
 #include <imtauth/IUserRecentAction.h>
 #include <imtbase/CComplexCollectionFilter.h>
+#include <imtbase/IObjectCollectionIterator.h>
 #include <imtdb/CSqlDatabaseDocumentDelegateCompBase.h>
-#include <imtdb/CSqlDatabaseObjectCollectionIterator.h>
 #include <imtgql/IGqlContext.h>
 #include <imtservergql/imtservergql.h>
 
@@ -96,9 +96,42 @@ sdl::V1_0::prolife::CCollectionExportPayload CCollectionExportControllerComp::On
 		return retVal;
 	}
 
-	prolifedata::CDocumentTableExporter exporter;
+	const ICollectionExportProvider::Columns availableColumns = collectionInfo.providerPtr->GetExportColumns(gqlRequest, errorMessage);
+	if (!errorMessage.isEmpty()){
+		return retVal;
+	}
+
+	ICollectionExportProvider::Columns columns = availableColumns;
+	if (input.columnIds){
+		columns.clear();
+		QSet<QByteArray> selectedIds;
+		for (const QByteArray& id : input.columnIds->ToList()){
+			const auto column = std::find_if(availableColumns.cbegin(), availableColumns.cend(), [&id](const auto& entry){ return entry.first == id; });
+			if (column == availableColumns.cend() || selectedIds.contains(id)){
+				errorMessage = QStringLiteral("An export column is unavailable or repeated");
+				return retVal;
+			}
+			columns.append(*column);
+			selectedIds.insert(id);
+		}
+	}
+	if (columns.isEmpty()){
+		errorMessage = QStringLiteral("No visible columns to export");
+		return retVal;
+	}
+
+	const auto readRow = collectionInfo.providerPtr->CreateExportRowReader(gqlRequest, collectionId + "List", columns, errorMessage);
+	if (!readRow){
+		return retVal;
+	}
+
+	QStringList headings;
+	for (const auto& column : columns){
+		headings.append(column.second);
+	}
+	prolifedata::CDocumentTableExporter exporter(headings);
 	bool isTruncated = false;
-	if (!ReadDocuments(*collectionPtr, filterParams, exporter, isTruncated)){
+	if (!ReadDocuments(*collectionPtr, filterParams, columns, readRow, exporter, isTruncated)){
 		errorMessage = QString("Unable to export the collection '%1'. Error: The document selection could not be read").arg(qPrintable(collectionId));
 		SendErrorMessage(0, errorMessage, "CCollectionExportControllerComp");
 
@@ -128,6 +161,8 @@ sdl::V1_0::prolife::CCollectionExportPayload CCollectionExportControllerComp::On
 bool CCollectionExportControllerComp::ReadDocuments(
 			const imtbase::IObjectCollection& collection,
 			const iprm::IParamsSet& filterParams,
+			const ICollectionExportProvider::Columns& columns,
+			const ICollectionExportProvider::RowReader& readRow,
 			prolifedata::CDocumentTableExporter& exporter,
 			bool& isTruncated) const
 {
@@ -163,15 +198,14 @@ bool CCollectionExportControllerComp::ReadDocuments(
 		const int count = qMin(maxRowCount - exporter.GetRowCount(), pageSize - 1) + 1;
 		istd::TDelPtr<imtbase::IObjectCollectionIterator> iteratorPtr(
 					collection.CreateObjectCollectionIterator(QByteArray(), offset, count, &selectionParams));
-		auto* sqlIteratorPtr = dynamic_cast<imtdb::CSqlDatabaseObjectCollectionIterator*>(iteratorPtr.GetPtr());
-		if (sqlIteratorPtr == nullptr || sqlIteratorPtr->GetElementsCount() < 0){
+		if (iteratorPtr == nullptr || iteratorPtr->GetElementsCount() < 0){
 			return false;
 		}
 
 		int rowsRead = 0;
-		while (sqlIteratorPtr->Next()){
+		while (iteratorPtr->Next()){
 			++rowsRead;
-			const QByteArray objectId = sqlIteratorPtr->GetObjectId();
+			const QByteArray objectId = iteratorPtr->GetObjectId();
 			if (objectId.isEmpty()){
 				return false;
 			}
@@ -180,27 +214,29 @@ bool CCollectionExportControllerComp::ReadDocuments(
 			if (exportedIds.contains(objectId)){
 				continue;
 			}
+			QJsonObject row;
+			QString rowError;
+			if (!readRow(*iteratorPtr, row, rowError)){
+				// The collection list skips items it cannot represent.
+				SendWarningMessage(0, rowError);
+				continue;
+			}
 			if (exporter.GetRowCount() == maxRowCount){
 				isTruncated = true;
 				return true;
 			}
 
-			const QSqlRecord record = sqlIteratorPtr->GetRecord();
-			const QByteArray data = record.value(imtdb::CSqlDatabaseDocumentDelegateCompBase::s_documentColumn).toByteArray();
-			const QJsonDocument storedDocument = QJsonDocument::fromJson(data);
-			if (!storedDocument.isObject()){
-				return false;
+			QList<QJsonValue> values;
+			for (const auto& column : columns){
+				const QJsonValue value = row.value(QString::fromUtf8(column.first));
+				values.append(value.isObject() ? value.toObject().value(QStringLiteral("name")) : value);
 			}
-
-			QJsonObject document = storedDocument.object();
-			// The ACF archive header describes the serialization format.
-			document.remove(QStringLiteral("AcfHeader"));
-			exporter.AddDocument(objectId, document);
+			exporter.AddRow(values);
 			exportedIds.insert(objectId);
 		}
 
 		offset += rowsRead;
-		if (rowsRead < count || offset >= sqlIteratorPtr->GetElementsCount()){
+		if (rowsRead < count || offset >= iteratorPtr->GetElementsCount()){
 			return true;
 		}
 	}

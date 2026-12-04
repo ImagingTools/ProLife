@@ -344,7 +344,7 @@ const items = [
 	// III. What the receiver sees
 	accountsOf('B', ['A1', 'A2', 'A3', 'A4'], []),
 	item('B exports only the accounts it received under K2',
-		'query ExportCollection { ExportCollection(input: { collectionId: "Accounts", format: "csv" }) { data rowCount } }',
+		'query ExportCollection { ExportCollection(input: { collectionId: "Accounts", format: "csv", columnIds: ["customerId"] }) { data rowCount } }',
 		'csOBToken', [
 			"pm.test('Only A1 and A4 are exported', () => {",
 			"  pm.expect(errors).to.have.length(0);",
@@ -352,7 +352,7 @@ const items = [
 			"  const csv = Buffer.from(result.data, 'base64').toString('utf8');",
 			"  const exportedIds = csv.trimEnd().split('\\r\\n').slice(1).map((row) => row.split(';')[0]).sort();",
 			"  pm.expect(result.rowCount).to.eql(2);",
-			"  pm.expect(exportedIds).to.eql([env('csAccA1'), env('csAccA4')].sort());",
+			"  pm.expect(exportedIds).to.eql(['CS-A1-' + env('csRun'), 'CS-A4-' + env('csRun')]);",
 			"});"
 		], [
 			"pm.request.headers.upsert({ key: 'sharingScope', value: 'Incoming' });",

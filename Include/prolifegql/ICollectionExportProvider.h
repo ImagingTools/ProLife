@@ -1,6 +1,11 @@
 #pragma once
 
 
+#include <functional>
+
+// Qt includes
+#include <QtCore/QJsonObject>
+
 // ACF includes
 #include <istd/IPolymorphic.h>
 #include <iprm/CParamsSet.h>
@@ -23,6 +28,16 @@ namespace prolifegql
 class ICollectionExportProvider: virtual public istd::IPolymorphic
 {
 public:
+	using Columns = QList<QPair<QByteArray, QString>>;
+	using RowReader = std::function<bool(const imtbase::IObjectCollectionIterator&, QJsonObject&, QString&)>;
+
+	virtual Columns GetExportColumns(const imtgql::CGqlRequest& gqlRequest, QString& errorMessage) const = 0;
+	virtual RowReader CreateExportRowReader(
+				const imtgql::CGqlRequest& gqlRequest,
+				const QByteArray& listCommandId,
+				const Columns& columns,
+				QString& errorMessage) const = 0;
+
 	/**
 		Get the collection of the table.
 	*/

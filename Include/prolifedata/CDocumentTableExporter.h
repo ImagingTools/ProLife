@@ -40,6 +40,7 @@ public:
 	typedef QList<QPair<QString, QJsonValue>> FlatFields;
 
 	CDocumentTableExporter();
+	explicit CDocumentTableExporter(const QStringList& columns);
 
 	/**
 		Remove all rows and columns.
@@ -53,6 +54,7 @@ public:
 		\param	document	Document in the form it is stored in the database.
 	*/
 	void AddDocument(const QByteArray& documentId, const QJsonObject& document);
+	void AddRow(const QList<QJsonValue>& values);
 
 	int GetRowCount() const;
 	QStringList GetColumns() const;

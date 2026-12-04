@@ -483,9 +483,10 @@
                   "  pm.expect(result.isTruncated).to.eql(false);",
                   "  const csv = Buffer.from(result.data, \"base64\").toString(\"utf8\");",
                   "  const lines = csv.split(\"\\r\\n\");",
-                  "  pm.expect(lines[0]).to.match(/^\\uFEFFId;/);",
-                  "  pm.expect(lines[1].split(\";\")[0]).to.eql(pm.environment.get(\"accountId\"));",
-                  "  pm.expect(lines[1]).to.include(pm.environment.get(\"accountName\"));",
+                  "  pm.expect(lines[0]).to.eql(\"\\uFEFFCustomer-ID;Account Name;Email;Account Description\");",
+                  "  const values = lines[1].split(\";\");",
+                  "  pm.expect(values.slice(0, 2)).to.eql([pm.environment.get(\"accountExportCustomerId\"), pm.environment.get(\"accountName\")]);",
+                  "  pm.expect(csv).to.not.include(pm.environment.get(\"accountId\"));",
                   "});"
                 ]
               }
@@ -500,7 +501,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "query ExportCollection { ExportCollection(input: { collectionId: \"Accounts\", format: \"xlsx\", viewParams: { offset: 100, count: 1, filterModel: { textFilter: { text: \"{{accountExportCustomerId}}\", fieldIds: [\"customerId\"] } } } }) { fileName mimeType data rowCount isTruncated } }",
+                "query": "query ExportCollection { ExportCollection(input: { collectionId: \"Accounts\", format: \"xlsx\", columnIds: [\"name\", \"customerId\"], viewParams: { offset: 100, count: 1, filterModel: { textFilter: { text: \"{{accountExportCustomerId}}\", fieldIds: [\"customerId\"] } } } }) { fileName mimeType data rowCount isTruncated } }",
                 "variables": ""
               }
             },
@@ -39765,7 +39766,7 @@
                   "    const csv = Buffer.from(result.data, 'base64').toString('utf8');",
                   "    const exportedIds = csv.trimEnd().split('\\r\\n').slice(1).map((row) => row.split(';')[0]).sort();",
                   "    pm.expect(result.rowCount).to.eql(2);",
-                  "    pm.expect(exportedIds).to.eql([env('csAccA1'), env('csAccA4')].sort());",
+                  "    pm.expect(exportedIds).to.eql(['CS-A1-' + env('csRun'), 'CS-A4-' + env('csRun')]);",
                   "  });",
                   "})();"
                 ]
@@ -39778,7 +39779,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "query ExportCollection { ExportCollection(input: { collectionId: \"Accounts\", format: \"csv\" }) { data rowCount } }",
+                "query": "query ExportCollection { ExportCollection(input: { collectionId: \"Accounts\", format: \"csv\", columnIds: [\"customerId\"] }) { data rowCount } }",
                 "variables": ""
               }
             },
