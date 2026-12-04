@@ -29144,6 +29144,132 @@
           "response": []
         },
         {
+          "name": "NP: A makes its role Account viewer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('npOrgRole', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test('Saved', () => pm.expect(errors.length === 0 && payload('RoleAdd') && payload('RoleAdd').id, JSON.stringify(json)).to.eql(env('npOrgRole')));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RoleAdd { RoleAdd(input: { typeId: \"Role\", productId: \"{{productId}}\", id: \"{{npOrgRole}}\", item: { id: \"{{npOrgRole}}\", name: \"Account viewer {{npRun}}\", roleId: \"NpAccountViewer{{npRun}}\", productId: \"{{productId}}\", parentRoles: [], permissions: [{id: \"/AccountManagement/ViewPage\", direct: true}, {id: \"/AccountManagement/View\", direct: true}], isDefault: false, isGuest: false } }) { id } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: A makes the role Subscriber granting its role Account viewer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"Saved\", () => pm.expect(ok('SavePartyRole'), JSON.stringify(json)).to.eql(true));",
+                  "  pm.environment.set('npRole', payload('SavePartyRole').itemId);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SavePartyRole { SavePartyRole(input: { tenantId: \"{{npTA}}\", role: { name: \"Subscriber {{npRun}}\", isPartyRole: true, isLinkRole: true, grantedRoleIds: [\"{{npOrgRole}}\"] } }) { success itemId errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "NP: A drafts the contract of the four",
           "event": [
             {
@@ -29175,7 +29301,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation CreateContract { CreateContract(input: { tenantId: \"{{npTA}}\", draft: { name: \"Four organizations {{npRun}}\", typeId: \"Services\", parties: [{ tenantId: \"{{npTA}}\", roleId: \"Customer\" }, { tenantId: \"{{npTB}}\", roleId: \"ServiceProvider\" }, { tenantId: \"{{npTC}}\", roleId: \"ServiceProvider\" }, { tenantId: \"{{npTD}}\", roleId: \"ServiceProvider\" }], links: [{ tenantAId: \"{{npTA}}\", tenantBId: \"{{npTB}}\", roleAId: \"Customer\", roleBId: \"ServiceProvider\" }, { tenantAId: \"{{npTA}}\", tenantBId: \"{{npTC}}\", roleAId: \"Customer\", roleBId: \"ServiceProvider\" }, { tenantAId: \"{{npTA}}\", tenantBId: \"{{npTD}}\", roleAId: \"Customer\", roleBId: \"ServiceProvider\" }, { tenantAId: \"{{npTB}}\", tenantBId: \"{{npTC}}\", roleAId: \"ServiceProvider\", roleBId: \"ServiceProvider\" }] } }) { success contractId revision errorMessage } }",
+                "query": "mutation CreateContract { CreateContract(input: { tenantId: \"{{npTA}}\", draft: { name: \"Four organizations {{npRun}}\", typeId: \"Services\", parties: [{ tenantId: \"{{npTA}}\", roleId: \"Customer\" }, { tenantId: \"{{npTB}}\", roleId: \"ServiceProvider\" }, { tenantId: \"{{npTC}}\", roleId: \"ServiceProvider\" }, { tenantId: \"{{npTD}}\", roleId: \"ServiceProvider\" }], links: [{ tenantAId: \"{{npTA}}\", tenantBId: \"{{npTB}}\", roleAId: \"Customer\", roleBId: \"{{npRole}}\" }, { tenantAId: \"{{npTA}}\", tenantBId: \"{{npTC}}\", roleAId: \"Customer\", roleBId: \"ServiceProvider\" }, { tenantAId: \"{{npTA}}\", tenantBId: \"{{npTD}}\", roleAId: \"Customer\", roleBId: \"{{npRole}}\" }, { tenantAId: \"{{npTB}}\", tenantBId: \"{{npTC}}\", roleAId: \"ServiceProvider\", roleBId: \"ServiceProvider\" }] } }) { success contractId revision errorMessage } }",
                 "variables": ""
               }
             },
@@ -30037,122 +30163,6 @@
           "response": []
         },
         {
-          "name": "NP: A gives what B gave it to the group",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "(function () {",
-                  "  const json = pm.response.json();",
-                  "  const data = json.data || {};",
-                  "  const errors = json.errors || [];",
-                  "  function payload(name) { return data[name]; }",
-                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
-                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
-                  "  const env = (key) => pm.environment.get(key);",
-                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
-                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
-                  "  pm.test(\"The group receives the permissions\", () => pm.expect(ok('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true));",
-                  "})();"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTA}}\", contractId: \"{{npContract}}\", allocationId: \"{{npAllocBA}}\", groupIds: [\"{{npGA}}\"] }) { success contractId revision errorMessage } }",
-                "variables": ""
-              }
-            },
-            "url": "{{baseUrl}}/graphql",
-            "auth": {
-              "type": "apikey",
-              "apikey": [
-                {
-                  "key": "key",
-                  "value": "x-authentication-token",
-                  "type": "string"
-                },
-                {
-                  "key": "value",
-                  "value": "{{npOAToken}}",
-                  "type": "string"
-                },
-                {
-                  "key": "in",
-                  "value": "header",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "NP: A gives what C gave it to the group",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "(function () {",
-                  "  const json = pm.response.json();",
-                  "  const data = json.data || {};",
-                  "  const errors = json.errors || [];",
-                  "  function payload(name) { return data[name]; }",
-                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
-                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
-                  "  const env = (key) => pm.environment.get(key);",
-                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
-                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
-                  "  pm.test(\"The group receives the permissions\", () => pm.expect(ok('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true));",
-                  "})();"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTA}}\", contractId: \"{{npContract}}\", allocationId: \"{{npAllocCA}}\", groupIds: [\"{{npGA}}\"] }) { success contractId revision errorMessage } }",
-                "variables": ""
-              }
-            },
-            "url": "{{baseUrl}}/graphql",
-            "auth": {
-              "type": "apikey",
-              "apikey": [
-                {
-                  "key": "key",
-                  "value": "x-authentication-token",
-                  "type": "string"
-                },
-                {
-                  "key": "value",
-                  "value": "{{npOAToken}}",
-                  "type": "string"
-                },
-                {
-                  "key": "in",
-                  "value": "header",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
           "name": "NP: UserAdd delegate of A in the group",
           "event": [
             {
@@ -30345,64 +30355,6 @@
           "response": []
         },
         {
-          "name": "NP: B gives what A gave it to the group",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "(function () {",
-                  "  const json = pm.response.json();",
-                  "  const data = json.data || {};",
-                  "  const errors = json.errors || [];",
-                  "  function payload(name) { return data[name]; }",
-                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
-                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
-                  "  const env = (key) => pm.environment.get(key);",
-                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
-                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
-                  "  pm.test(\"The group receives the permissions\", () => pm.expect(ok('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true));",
-                  "})();"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTB}}\", contractId: \"{{npContract}}\", allocationId: \"{{npAllocAB}}\", groupIds: [\"{{npGB}}\"] }) { success contractId revision errorMessage } }",
-                "variables": ""
-              }
-            },
-            "url": "{{baseUrl}}/graphql",
-            "auth": {
-              "type": "apikey",
-              "apikey": [
-                {
-                  "key": "key",
-                  "value": "x-authentication-token",
-                  "type": "string"
-                },
-                {
-                  "key": "value",
-                  "value": "{{npOBToken}}",
-                  "type": "string"
-                },
-                {
-                  "key": "in",
-                  "value": "header",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
           "name": "NP: UserAdd delegate of B in the group",
           "event": [
             {
@@ -30567,64 +30519,6 @@
               "mode": "graphql",
               "graphql": {
                 "query": "mutation GroupAdd { GroupAdd(input: { typeId: \"Group\", productId: \"{{productId}}\", id: \"{{npGC}}\", item: { id: \"{{npGC}}\", productId: \"{{productId}}\", name: \"Contract delegates C {{npRun}}\", description: \"\", roles: [], users: [], parentGroups: [] } }) { id } }",
-                "variables": ""
-              }
-            },
-            "url": "{{baseUrl}}/graphql",
-            "auth": {
-              "type": "apikey",
-              "apikey": [
-                {
-                  "key": "key",
-                  "value": "x-authentication-token",
-                  "type": "string"
-                },
-                {
-                  "key": "value",
-                  "value": "{{npOCToken}}",
-                  "type": "string"
-                },
-                {
-                  "key": "in",
-                  "value": "header",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "NP: C gives what B gave it to the group",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "(function () {",
-                  "  const json = pm.response.json();",
-                  "  const data = json.data || {};",
-                  "  const errors = json.errors || [];",
-                  "  function payload(name) { return data[name]; }",
-                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
-                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
-                  "  const env = (key) => pm.environment.get(key);",
-                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
-                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
-                  "  pm.test(\"The group receives the permissions\", () => pm.expect(ok('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true));",
-                  "})();"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTC}}\", contractId: \"{{npContract}}\", allocationId: \"{{npAllocBC}}\", groupIds: [\"{{npGC}}\"] }) { success contractId revision errorMessage } }",
                 "variables": ""
               }
             },
@@ -30957,6 +30851,238 @@
                 {
                   "key": "value",
                   "value": "{{npSu}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: A gives what it receives under all its contracts to its group",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"Chosen\", () => pm.expect(ok('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTA}}\", contractId: \"\", allocationId: \"\", inherit: false, groupIds: [\"{{npGA}}\"] }) { success contractId revision errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: B gives what it receives under the contract to its group",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"Chosen\", () => pm.expect(ok('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTB}}\", contractId: \"{{npContract}}\", allocationId: \"\", inherit: false, groupIds: [\"{{npGB}}\"] }) { success contractId revision errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOBToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: C gives what B gave it to its group",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"Chosen\", () => pm.expect(ok('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTC}}\", contractId: \"{{npContract}}\", allocationId: \"{{npAllocBC}}\", inherit: false, groupIds: [\"{{npGC}}\"] }) { success contractId revision errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOCToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: D gives what it may receive under all its contracts to its group before it receives anything",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"Chosen\", () => pm.expect(ok('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTD}}\", contractId: \"\", allocationId: \"\", inherit: false, groupIds: [\"{{npGD}}\"] }) { success contractId revision errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npODToken}}",
                   "type": "string"
                 },
                 {
@@ -33404,6 +33530,1399 @@
           "response": []
         },
         {
+          "name": "NP: B reads its choice for the contract",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const info = (payload('GetContract') || {}).privateInfo || {};",
+                  "  pm.test('Chosen for the contract', () => { pm.expect(info.receivedGroupsChosen, JSON.stringify(json)).to.eql(true); pm.expect(info.receivedGroupIds).to.eql([env('npGB')]); });",
+                  "  pm.test('Nothing for all its contracts, nothing for an allocation', () => { pm.expect(info.organizationReceivedGroupIds, JSON.stringify(json)).to.eql([]); pm.expect(info.allocationGroups).to.eql([]); });",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetContract { GetContract(input: { tenantId: \"{{npTB}}\", contractId: \"{{npContract}}\" }) { privateInfo { receivedGroupsChosen receivedGroupIds organizationReceivedGroupIds allocationGroups { allocationId groupIds } } errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOBToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: A reads its choice for all its contracts with them",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test('Its group', () => pm.expect((payload('GetContracts') || {}).receivedGroupIds, JSON.stringify(json)).to.eql([env('npGA')]));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetContracts { GetContracts(input: { tenantId: \"{{npTA}}\" }) { receivedGroupIds errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: A reads its own choices in the contract, none of B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const info = (payload('GetContract') || {}).privateInfo || {};",
+                  "  pm.test('Follows the choice of A for all its contracts', () => { pm.expect(info.receivedGroupsChosen, JSON.stringify(json)).to.eql(false); pm.expect(info.organizationReceivedGroupIds).to.eql([env('npGA')]); });",
+                  "  pm.test('Not a group of B', () => pm.expect(JSON.stringify(info), JSON.stringify(json)).to.not.include(env('npGB')));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetContract { GetContract(input: { tenantId: \"{{npTA}}\", contractId: \"{{npContract}}\" }) { privateInfo { receivedGroupsChosen receivedGroupIds organizationReceivedGroupIds allocationGroups { allocationId groupIds } } errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: A cannot choose for all contracts of B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const reason = errors.map((e) => e.message || '').concat(payload('SetContractAllocationGroups') && payload('SetContractAllocationGroups').errorMessage ? [payload('SetContractAllocationGroups').errorMessage] : []).join(' | ');",
+                  "  pm.test(\"Refused: does not match\", () => { pm.expect(refused('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true); pm.expect(reason).to.match(new RegExp(\"does not match\")); });",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTB}}\", contractId: \"\", allocationId: \"\", inherit: false, groupIds: [\"{{npGA}}\"] }) { success contractId revision errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: A cannot make the allocation it gave B follow anything",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const reason = errors.map((e) => e.message || '').concat(payload('SetContractAllocationGroups') && payload('SetContractAllocationGroups').errorMessage ? [payload('SetContractAllocationGroups').errorMessage] : []).join(' | ');",
+                  "  pm.test(\"Refused: only the permissions it receives\", () => { pm.expect(refused('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true); pm.expect(reason).to.match(new RegExp(\"only the permissions it receives\")); });",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTA}}\", contractId: \"{{npContract}}\", allocationId: \"{{npAllocAB}}\", inherit: true, groupIds: [] }) { success contractId revision errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: B cannot give what it receives to a group of A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const reason = errors.map((e) => e.message || '').concat(payload('SetContractAllocationGroups') && payload('SetContractAllocationGroups').errorMessage ? [payload('SetContractAllocationGroups').errorMessage] : []).join(' | ');",
+                  "  pm.test(\"Refused: not a group of the organization\", () => { pm.expect(refused('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true); pm.expect(reason).to.match(new RegExp(\"not a group of the organization\")); });",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTB}}\", contractId: \"\", allocationId: \"\", inherit: false, groupIds: [\"{{npGA}}\"] }) { success contractId revision errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOBToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: B cannot name an allocation without its contract",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const reason = errors.map((e) => e.message || '').concat(payload('SetContractAllocationGroups') && payload('SetContractAllocationGroups').errorMessage ? [payload('SetContractAllocationGroups').errorMessage] : []).join(' | ');",
+                  "  pm.test(\"Refused: An allocation belongs to a contract\", () => { pm.expect(refused('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true); pm.expect(reason).to.match(new RegExp(\"An allocation belongs to a contract\")); });",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTB}}\", contractId: \"\", allocationId: \"{{npAllocAB}}\", groupIds: [\"{{npGB}}\"] }) { success contractId revision errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOBToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: Auth xb",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test('Authorized', () => pm.expect(payload('Authorization') && payload('Authorization').token, JSON.stringify(json)).to.be.a('string').and.not.empty);",
+                  "  pm.environment.set('npLogin', payload('Authorization').token);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Authorization { Authorization(input: { login: \"np_xb_{{npRun}}\", password: \"ShareApi_2026!\", productId: \"{{productId}}\" }) { token userId } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: xb works in B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"In the organization that gave\", () => pm.expect(ok('SelectTenant'), JSON.stringify(json)).to.eql(true));",
+                  "  pm.environment.set('npXBinB', payload('SelectTenant').userSession.accessToken);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SelectTenant { SelectTenant(input: { tenantId: \"{{npTB}}\" }) { ok errorMessage userSession { accessToken } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npLogin}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: A member of B who may not distribute cannot choose",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const reason = errors.map((e) => e.message || '').concat(payload('SetContractAllocationGroups') && payload('SetContractAllocationGroups').errorMessage ? [payload('SetContractAllocationGroups').errorMessage] : []).join(' | ');",
+                  "  pm.test(\"Refused: Access denied\", () => { pm.expect(refused('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true); pm.expect(reason).to.match(new RegExp(\"Access denied\")); });",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTB}}\", contractId: \"\", allocationId: \"\", inherit: false, groupIds: [\"{{npGB}}\"] }) { success contractId revision errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npXBinB}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: B gives the allocation of A to nobody",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"Chosen\", () => pm.expect(ok('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTB}}\", contractId: \"{{npContract}}\", allocationId: \"{{npAllocAB}}\", inherit: false, groupIds: [] }) { success contractId revision errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOBToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: db in A when the allocation goes to nobody: the account permissions held",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (Number(pm.environment.get('npSettle') || 0) > 0) { setTimeout(() => {}, 200); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const held = (((payload('GetPermissions') || {}).permissions) || []).filter((p) => p.startsWith('/AccountManagement')).sort();",
+                  "  const attempt = Number(env('npSettle') || 0);",
+                  "  if (!(JSON.stringify(held) === JSON.stringify([])) && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
+                  "  pm.environment.unset('npSettle');",
+                  "  pm.test(\"Nothing any more\", () => pm.expect(held, JSON.stringify(json)).to.eql([]));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetPermissions { GetPermissions(input: { accessToken: \"{{npDBinA}}\" }) { permissions } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npDBinA}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: B makes the allocation follow the contract again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"Chosen\", () => pm.expect(ok('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTB}}\", contractId: \"{{npContract}}\", allocationId: \"{{npAllocAB}}\", inherit: true, groupIds: [] }) { success contractId revision errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOBToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: Auth db",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test('Authorized', () => pm.expect(payload('Authorization') && payload('Authorization').token, JSON.stringify(json)).to.be.a('string').and.not.empty);",
+                  "  pm.environment.set('npLogin', payload('Authorization').token);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Authorization { Authorization(input: { login: \"np_db_{{npRun}}\", password: \"ShareApi_2026!\", productId: \"{{productId}}\" }) { token userId } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: db works in A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"In the organization that gave\", () => pm.expect(ok('SelectTenant'), JSON.stringify(json)).to.eql(true));",
+                  "  pm.environment.set('npDBinA', payload('SelectTenant').userSession.accessToken);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SelectTenant { SelectTenant(input: { tenantId: \"{{npTA}}\" }) { ok errorMessage userSession { accessToken } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npLogin}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: db in A when the allocation follows the contract: the account permissions held",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (Number(pm.environment.get('npSettle') || 0) > 0) { setTimeout(() => {}, 200); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const held = (((payload('GetPermissions') || {}).permissions) || []).filter((p) => p.startsWith('/AccountManagement')).sort();",
+                  "  const attempt = Number(env('npSettle') || 0);",
+                  "  if (!(JSON.stringify(held) === JSON.stringify([\"\\u002FAccountManagement\\u002FView\",\"\\u002FAccountManagement\\u002FViewPage\"])) && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
+                  "  pm.environment.unset('npSettle');",
+                  "  pm.test(\"Exactly what was given\", () => pm.expect(held, JSON.stringify(json)).to.eql([\"\\u002FAccountManagement\\u002FView\",\"\\u002FAccountManagement\\u002FViewPage\"]));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetPermissions { GetPermissions(input: { accessToken: \"{{npDBinA}}\" }) { permissions } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npDBinA}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: B makes the contract follow its choice for all its contracts, which is none",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"Chosen\", () => pm.expect(ok('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTB}}\", contractId: \"{{npContract}}\", allocationId: \"\", inherit: true, groupIds: [] }) { success contractId revision errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOBToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: db in A when nothing is chosen above the contract: the account permissions held",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (Number(pm.environment.get('npSettle') || 0) > 0) { setTimeout(() => {}, 200); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const held = (((payload('GetPermissions') || {}).permissions) || []).filter((p) => p.startsWith('/AccountManagement')).sort();",
+                  "  const attempt = Number(env('npSettle') || 0);",
+                  "  if (!(JSON.stringify(held) === JSON.stringify([])) && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
+                  "  pm.environment.unset('npSettle');",
+                  "  pm.test(\"Nothing any more\", () => pm.expect(held, JSON.stringify(json)).to.eql([]));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetPermissions { GetPermissions(input: { accessToken: \"{{npDBinA}}\" }) { permissions } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npDBinA}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: B gives what it receives under all its contracts to its group",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"Chosen\", () => pm.expect(ok('SetContractAllocationGroups'), JSON.stringify(json)).to.eql(true));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: \"{{npTB}}\", contractId: \"\", allocationId: \"\", inherit: false, groupIds: [\"{{npGB}}\"] }) { success contractId revision errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOBToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: Auth db",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test('Authorized', () => pm.expect(payload('Authorization') && payload('Authorization').token, JSON.stringify(json)).to.be.a('string').and.not.empty);",
+                  "  pm.environment.set('npLogin', payload('Authorization').token);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Authorization { Authorization(input: { login: \"np_db_{{npRun}}\", password: \"ShareApi_2026!\", productId: \"{{productId}}\" }) { token userId } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: db works in A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"In the organization that gave\", () => pm.expect(ok('SelectTenant'), JSON.stringify(json)).to.eql(true));",
+                  "  pm.environment.set('npDBinA', payload('SelectTenant').userSession.accessToken);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SelectTenant { SelectTenant(input: { tenantId: \"{{npTA}}\" }) { ok errorMessage userSession { accessToken } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npLogin}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: db in A by the choice of B for all its contracts: the account permissions held",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (Number(pm.environment.get('npSettle') || 0) > 0) { setTimeout(() => {}, 200); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const held = (((payload('GetPermissions') || {}).permissions) || []).filter((p) => p.startsWith('/AccountManagement')).sort();",
+                  "  const attempt = Number(env('npSettle') || 0);",
+                  "  if (!(JSON.stringify(held) === JSON.stringify([\"\\u002FAccountManagement\\u002FView\",\"\\u002FAccountManagement\\u002FViewPage\"])) && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
+                  "  pm.environment.unset('npSettle');",
+                  "  pm.test(\"Exactly what was given\", () => pm.expect(held, JSON.stringify(json)).to.eql([\"\\u002FAccountManagement\\u002FView\",\"\\u002FAccountManagement\\u002FViewPage\"]));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetPermissions { GetPermissions(input: { accessToken: \"{{npDBinA}}\" }) { permissions } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npDBinA}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: Auth xb",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test('Authorized', () => pm.expect(payload('Authorization') && payload('Authorization').token, JSON.stringify(json)).to.be.a('string').and.not.empty);",
+                  "  pm.environment.set('npLogin', payload('Authorization').token);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Authorization { Authorization(input: { login: \"np_xb_{{npRun}}\", password: \"ShareApi_2026!\", productId: \"{{productId}}\" }) { token userId } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: xb cannot work in A outside the group chosen for all contracts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const reason = errors.map((e) => e.message || '').concat(payload('SelectTenant') && payload('SelectTenant').errorMessage ? [payload('SelectTenant').errorMessage] : []).join(' | ');",
+                  "  pm.test(\"Refused: not an active member\", () => { pm.expect(refused('SelectTenant'), JSON.stringify(json)).to.eql(true); pm.expect(reason).to.match(new RegExp(\"not an active member\")); });",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SelectTenant { SelectTenant(input: { tenantId: \"{{npTA}}\" }) { ok errorMessage userSession { accessToken } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npLogin}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "NP: db in A right before the take back: the accounts read",
           "event": [
             {
@@ -33549,7 +35068,7 @@
                   "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
                   "  const held = (((payload('GetPermissions') || {}).permissions) || []).filter((p) => p.startsWith('/AccountManagement')).sort();",
                   "  const attempt = Number(env('npSettle') || 0);",
-                  "  if (!(JSON.stringify(held) === \"[]\") && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
+                  "  if (!(JSON.stringify(held) === JSON.stringify([])) && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
                   "  pm.environment.unset('npSettle');",
                   "  pm.test(\"Nothing any more\", () => pm.expect(held, JSON.stringify(json)).to.eql([]));",
                   "})();"
@@ -33968,7 +35487,7 @@
                   "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
                   "  const held = (((payload('GetPermissions') || {}).permissions) || []).filter((p) => p.startsWith('/AccountManagement')).sort();",
                   "  const attempt = Number(env('npSettle') || 0);",
-                  "  if (!(JSON.stringify(held) === \"[]\") && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
+                  "  if (!(JSON.stringify(held) === JSON.stringify([])) && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
                   "  pm.environment.unset('npSettle');",
                   "  pm.test(\"Nothing any more\", () => pm.expect(held, JSON.stringify(json)).to.eql([]));",
                   "})();"
@@ -34211,7 +35730,7 @@
                   "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
                   "  const held = (((payload('GetPermissions') || {}).permissions) || []).filter((p) => p.startsWith('/AccountManagement')).sort();",
                   "  const attempt = Number(env('npSettle') || 0);",
-                  "  if (!(JSON.stringify(held) === \"[]\") && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
+                  "  if (!(JSON.stringify(held) === JSON.stringify([])) && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
                   "  pm.environment.unset('npSettle');",
                   "  pm.test(\"Nothing any more\", () => pm.expect(held, JSON.stringify(json)).to.eql([]));",
                   "})();"
@@ -34518,6 +36037,1142 @@
                 {
                   "key": "value",
                   "value": "{{npOAToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: A gives the template to B and D at once",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"Tried\", () => pm.expect(ok('GiveContractPermissionsToMany'), JSON.stringify(json)).to.eql(true));",
+                  "  const results = (payload('GiveContractPermissionsToMany') || {}).results || [];",
+                  "  pm.test('Given to both', () => pm.expect(results.map((r) => r.status), JSON.stringify(json)).to.eql(['Done', 'Done']));",
+                  "  pm.environment.set('npAllocTD', (results[1] || {}).allocationId || '');",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation GiveContractPermissionsToMany { GiveContractPermissionsToMany(input: { tenantId: \"{{npTA}}\", templateRoleId: \"{{npRole}}\", targets: [{ contractId: \"{{npContract}}\", granteeTenantId: \"{{npTB}}\" }, { contractId: \"{{npContract}}\", granteeTenantId: \"{{npTD}}\" }] }) { success errorMessage results { granteeTenantId allocationId status errorMessage } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: Auth dd",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test('Authorized', () => pm.expect(payload('Authorization') && payload('Authorization').token, JSON.stringify(json)).to.be.a('string').and.not.empty);",
+                  "  pm.environment.set('npLogin', payload('Authorization').token);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Authorization { Authorization(input: { login: \"np_dd_{{npRun}}\", password: \"ShareApi_2026!\", productId: \"{{productId}}\" }) { token userId } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: dd works in A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"In the organization that gave\", () => pm.expect(ok('SelectTenant'), JSON.stringify(json)).to.eql(true));",
+                  "  pm.environment.set('npDDinA', payload('SelectTenant').userSession.accessToken);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SelectTenant { SelectTenant(input: { tenantId: \"{{npTA}}\" }) { ok errorMessage userSession { accessToken } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npLogin}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: dd in A by the template: the account permissions held",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (Number(pm.environment.get('npSettle') || 0) > 0) { setTimeout(() => {}, 200); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const held = (((payload('GetPermissions') || {}).permissions) || []).filter((p) => p.startsWith('/AccountManagement')).sort();",
+                  "  const attempt = Number(env('npSettle') || 0);",
+                  "  if (!(JSON.stringify(held) === JSON.stringify([\"\\u002FAccountManagement\\u002FView\",\"\\u002FAccountManagement\\u002FViewPage\"])) && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
+                  "  pm.environment.unset('npSettle');",
+                  "  pm.test(\"Exactly what was given\", () => pm.expect(held, JSON.stringify(json)).to.eql([\"\\u002FAccountManagement\\u002FView\",\"\\u002FAccountManagement\\u002FViewPage\"]));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetPermissions { GetPermissions(input: { accessToken: \"{{npDDinA}}\" }) { permissions } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npDDinA}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: A adds the account change to its role: the template follows",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test('Saved', () => pm.expect(errors.length === 0 && payload('RoleUpdate') && payload('RoleUpdate').id, JSON.stringify(json)).to.eql(env('npOrgRole')));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RoleUpdate { RoleUpdate(input: { typeId: \"Role\", productId: \"{{productId}}\", id: \"{{npOrgRole}}\", item: { id: \"{{npOrgRole}}\", name: \"Account viewer {{npRun}}\", roleId: \"NpAccountViewer{{npRun}}\", productId: \"{{productId}}\", parentRoles: [], permissions: [{id: \"/AccountManagement/ViewPage\", direct: true}, {id: \"/AccountManagement/View\", direct: true}, {id: \"/AccountManagement/Edit/Change/CustomerId\", direct: true}, {id: \"/AccountManagement/Edit/Change/Description\", direct: true}, {id: \"/AccountManagement/Edit/Change/Name\", direct: true}, {id: \"/AccountManagement/Edit/Change/Email\", direct: true}, {id: \"/AccountManagement/Edit/Change/CompanyAddress\", direct: true}, {id: \"/AccountManagement/Edit/Change/Groups\", direct: true}], isDefault: false, isGuest: false } }) { id } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: dd in A after the template changed: the account permissions held",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (Number(pm.environment.get('npSettle') || 0) > 0) { setTimeout(() => {}, 200); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const held = (((payload('GetPermissions') || {}).permissions) || []).filter((p) => p.startsWith('/AccountManagement')).sort();",
+                  "  const attempt = Number(env('npSettle') || 0);",
+                  "  if (!(JSON.stringify(held) === JSON.stringify([\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FCompanyAddress\",\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FCustomerId\",\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FDescription\",\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FEmail\",\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FGroups\",\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FName\",\"\\u002FAccountManagement\\u002FView\",\"\\u002FAccountManagement\\u002FViewPage\"])) && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
+                  "  pm.environment.unset('npSettle');",
+                  "  pm.test(\"Exactly what was given\", () => pm.expect(held, JSON.stringify(json)).to.eql([\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FCompanyAddress\",\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FCustomerId\",\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FDescription\",\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FEmail\",\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FGroups\",\"\\u002FAccountManagement\\u002FEdit\\u002FChange\\u002FName\",\"\\u002FAccountManagement\\u002FView\",\"\\u002FAccountManagement\\u002FViewPage\"]));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetPermissions { GetPermissions(input: { accessToken: \"{{npDDinA}}\" }) { permissions } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npDDinA}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: A empties its role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test('Saved', () => pm.expect(errors.length === 0 && payload('RoleUpdate') && payload('RoleUpdate').id, JSON.stringify(json)).to.eql(env('npOrgRole')));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RoleUpdate { RoleUpdate(input: { typeId: \"Role\", productId: \"{{productId}}\", id: \"{{npOrgRole}}\", item: { id: \"{{npOrgRole}}\", name: \"Account viewer {{npRun}}\", roleId: \"NpAccountViewer{{npRun}}\", productId: \"{{productId}}\", parentRoles: [], permissions: [], isDefault: false, isGuest: false } }) { id } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: dd in A after the template was emptied: the account permissions held",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (Number(pm.environment.get('npSettle') || 0) > 0) { setTimeout(() => {}, 200); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const held = (((payload('GetPermissions') || {}).permissions) || []).filter((p) => p.startsWith('/AccountManagement')).sort();",
+                  "  const attempt = Number(env('npSettle') || 0);",
+                  "  if (!(JSON.stringify(held) === JSON.stringify([])) && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
+                  "  pm.environment.unset('npSettle');",
+                  "  pm.test(\"Nothing any more\", () => pm.expect(held, JSON.stringify(json)).to.eql([]));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetPermissions { GetPermissions(input: { accessToken: \"{{npDDinA}}\" }) { permissions } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npDDinA}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: A gives its role the account view again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test('Saved', () => pm.expect(errors.length === 0 && payload('RoleUpdate') && payload('RoleUpdate').id, JSON.stringify(json)).to.eql(env('npOrgRole')));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RoleUpdate { RoleUpdate(input: { typeId: \"Role\", productId: \"{{productId}}\", id: \"{{npOrgRole}}\", item: { id: \"{{npOrgRole}}\", name: \"Account viewer {{npRun}}\", roleId: \"NpAccountViewer{{npRun}}\", productId: \"{{productId}}\", parentRoles: [], permissions: [{id: \"/AccountManagement/ViewPage\", direct: true}, {id: \"/AccountManagement/View\", direct: true}], isDefault: false, isGuest: false } }) { id } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: dd in A after the role gives again: the account permissions held",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (Number(pm.environment.get('npSettle') || 0) > 0) { setTimeout(() => {}, 200); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const held = (((payload('GetPermissions') || {}).permissions) || []).filter((p) => p.startsWith('/AccountManagement')).sort();",
+                  "  const attempt = Number(env('npSettle') || 0);",
+                  "  if (!(JSON.stringify(held) === JSON.stringify([\"\\u002FAccountManagement\\u002FView\",\"\\u002FAccountManagement\\u002FViewPage\"])) && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
+                  "  pm.environment.unset('npSettle');",
+                  "  pm.test(\"Exactly what was given\", () => pm.expect(held, JSON.stringify(json)).to.eql([\"\\u002FAccountManagement\\u002FView\",\"\\u002FAccountManagement\\u002FViewPage\"]));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetPermissions { GetPermissions(input: { accessToken: \"{{npDDinA}}\" }) { permissions } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npDDinA}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: The owner of A signs in at Puma",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test('Authorized', () => pm.expect(payload('Authorization') && payload('Authorization').token, JSON.stringify(json)).to.be.a('string').and.not.empty);",
+                  "  pm.environment.set('npPumaLogin', payload('Authorization').token);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Authorization { Authorization(input: { login: \"np_oa_{{npRun}}\", password: \"ShareApi_2026!\", productId: \"Puma\" }) { token userId } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: The owner works in A at Puma",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"Works in A\", () => pm.expect(ok('SelectTenant'), JSON.stringify(json)).to.eql(true));",
+                  "  pm.environment.set('npOAPumaToken', payload('SelectTenant').userSession.accessToken);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SelectTenant { SelectTenant(input: { tenantId: \"{{npTA}}\" }) { ok errorMessage userSession { accessToken } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npPumaLogin}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: A creates a role at Puma",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });",
+                  "pm.environment.set('npPumaRole', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test('Saved', () => pm.expect(errors.length === 0 && payload('RoleAdd') && payload('RoleAdd').id, JSON.stringify(json)).to.eql(env('npPumaRole')));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RoleAdd { RoleAdd(input: { typeId: \"Role\", productId: \"Puma\", id: \"{{npPumaRole}}\", item: { id: \"{{npPumaRole}}\", name: \"Puma viewer {{npRun}}\", roleId: \"NpPumaViewer{{npRun}}\", productId: \"Puma\", parentRoles: [], permissions: [], isDefault: false, isGuest: false } }) { id } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAPumaToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: A makes its role of the parties give the role of Puma",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"Saved at Puma\", () => pm.expect(ok('SavePartyRole'), JSON.stringify(json)).to.eql(true));",
+                  "  pm.test('What it gave to B and D in ProLife is taken back', () => pm.expect(payload('SavePartyRole').changedAllocationCount, JSON.stringify(json)).to.eql(2));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SavePartyRole { SavePartyRole(input: { tenantId: \"{{npTA}}\", role: { roleId: \"{{npRole}}\", name: \"Subscriber {{npRun}}\", isPartyRole: true, isLinkRole: true, grantedRoleIds: [\"{{npPumaRole}}\"] } }) { success itemId errorMessage changedAllocationCount failedAllocationMessages } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAPumaToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: dd in A after the template left ProLife: the account permissions held",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (Number(pm.environment.get('npSettle') || 0) > 0) { setTimeout(() => {}, 200); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const held = (((payload('GetPermissions') || {}).permissions) || []).filter((p) => p.startsWith('/AccountManagement')).sort();",
+                  "  const attempt = Number(env('npSettle') || 0);",
+                  "  if (!(JSON.stringify(held) === JSON.stringify([])) && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
+                  "  pm.environment.unset('npSettle');",
+                  "  pm.test(\"Nothing any more\", () => pm.expect(held, JSON.stringify(json)).to.eql([]));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetPermissions { GetPermissions(input: { accessToken: \"{{npDDinA}}\" }) { permissions } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npDDinA}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: ProLife reads the template of Puma as giving nothing here",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const role = (((payload('GetPartyRoles') || {}).roles) || []).filter((r) => r.roleId === env('npRole'))[0];",
+                  "  pm.test('Given in Puma', () => { pm.expect(role, JSON.stringify(json)).to.be.an('object'); pm.expect(role.templateProductId).to.eql('Puma'); pm.expect(role.grantedRoleIds).to.eql([env('npPumaRole')]); });",
+                  "  pm.test('Nothing of ProLife', () => pm.expect(role.templatePermissionIds).to.eql([]));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetPartyRoles { GetPartyRoles(input: { tenantId: \"{{npTA}}\" }) { roles { roleId templateProductId grantedRoleIds templatePermissionIds } errorMessage } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: A makes its role of the parties give its role of ProLife again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  pm.test(\"Saved at ProLife\", () => pm.expect(ok('SavePartyRole'), JSON.stringify(json)).to.eql(true));",
+                  "  pm.test('B and D get it back', () => pm.expect(payload('SavePartyRole').changedAllocationCount, JSON.stringify(json)).to.eql(2));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SavePartyRole { SavePartyRole(input: { tenantId: \"{{npTA}}\", role: { roleId: \"{{npRole}}\", name: \"Subscriber {{npRun}}\", isPartyRole: true, isLinkRole: true, grantedRoleIds: [\"{{npOrgRole}}\"] } }) { success itemId errorMessage changedAllocationCount } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npOAToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NP: dd in A after the template came back: the account permissions held",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (Number(pm.environment.get('npSettle') || 0) > 0) { setTimeout(() => {}, 200); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('npTA')]: 'A', [env('npTB')]: 'B', [env('npTC')]: 'C', [env('npTD')]: 'D' };",
+                  "  const accounts = { [env('npAccA')]: 'A', [env('npAccB')]: 'B', [env('npAccC')]: 'C', [env('npAccD')]: 'D' };",
+                  "  const held = (((payload('GetPermissions') || {}).permissions) || []).filter((p) => p.startsWith('/AccountManagement')).sort();",
+                  "  const attempt = Number(env('npSettle') || 0);",
+                  "  if (!(JSON.stringify(held) === JSON.stringify([\"\\u002FAccountManagement\\u002FView\",\"\\u002FAccountManagement\\u002FViewPage\"])) && attempt < 25) { pm.environment.set('npSettle', attempt + 1); postman.setNextRequest(pm.info.requestName); return; }",
+                  "  pm.environment.unset('npSettle');",
+                  "  pm.test(\"Exactly what was given\", () => pm.expect(held, JSON.stringify(json)).to.eql([\"\\u002FAccountManagement\\u002FView\",\"\\u002FAccountManagement\\u002FViewPage\"]));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetPermissions { GetPermissions(input: { accessToken: \"{{npDDinA}}\" }) { permissions } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{npDDinA}}",
                   "type": "string"
                 },
                 {
