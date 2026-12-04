@@ -8,9 +8,11 @@
 // ImtCore includes
 #include <imtbase/IObjectCollectionIterator.h>
 #include <imtbase/CTimeFilterParam.h>
+#include <imtauth/CTenantFilterParam.h>
 #include <imtauth/CUserGroupFilter.h>
 #include <imtbase/CComplexCollectionFilter.h>
 #include <imtlic/IProductInstanceInfo.h>
+#include <imtauthgql/imtauthgql.h>
 
 // ProLife includes
 #include <prolifedata/prolifedata.h>
@@ -938,7 +940,10 @@ sdl::V1_0::prolife::CPieChartData CWorkspaceControllerComp::BuildProductByCustom
 
 	response.segments.Emplace();
 
-	QByteArrayList elementIds = m_accountCollectionCompPtr->GetElementIds();
+	iprm::CParamsSet accountParams;
+	AddTenantFilter(accountParams, gqlRequest);
+
+	QByteArrayList elementIds = m_accountCollectionCompPtr->GetElementIds(0, -1, &accountParams);
 	for (const QByteArray& elementId : elementIds){
 		iprm::CParamsSet paramsSet;
 		AddFieldFilter(paramsSet, imtbase::IComplexCollectionFilter::FieldFilter("CustomerId", elementId));
@@ -1073,8 +1078,19 @@ void CWorkspaceControllerComp::PrepareFilters(
 		AddFieldFilter(paramsSet, imtbase::IComplexCollectionFilter::FieldFilter("InUse", *inUse));
 	}
 
+	AddTenantFilter(paramsSet, gqlRequest);
+
 	if (joinGroupFilter){
 		JoinGroupFilter(gqlRequest, paramsSet);
+	}
+}
+
+
+void CWorkspaceControllerComp::AddTenantFilter(iprm::CParamsSet& paramsSet, const ::imtgql::CGqlRequest& gqlRequest) const
+{
+	imtauth::CTenantFilterParam* tenantFilterPtr = imtauthgql::CreateTenantFilterParam(gqlRequest);
+	if (tenantFilterPtr != nullptr){
+		paramsSet.SetEditableParameter("TenantFilter", tenantFilterPtr, true);
 	}
 }
 

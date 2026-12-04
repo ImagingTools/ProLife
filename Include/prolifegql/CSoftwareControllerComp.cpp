@@ -7,6 +7,7 @@
 #include <QJsonObject>
 
 // ACF includes
+#include <istd/TDelPtr.h>
 #include <iprm/CIdParam.h>
 #include <iprm/CTextParam.h>
 #include <iprm/TParamsPtr.h>
@@ -287,7 +288,9 @@ sdl::V1_0::prolife::CSplitLicensePayload CSoftwareControllerComp::OnSplitLicense
 		newSoftwarePtr->SetParentInstanceId(licenseId);
 
 		// Add the new software instance to the collection
-		QByteArray result = m_softwareProductCollectionCompPtr->InsertNewObject("SoftwareProduct", "", "", newSoftwareInstancePtr.GetPtr(), newLicenseId);
+		// The split license belongs to the tenant of the source license, which is the tenant of the request
+		istd::TDelPtr<imtbase::IOperationContext> operationContextPtr(imtservergql::CreateRequestOperationContext(gqlRequest));
+		QByteArray result = m_softwareProductCollectionCompPtr->InsertNewObject("SoftwareProduct", "", "", newSoftwareInstancePtr.GetPtr(), newLicenseId, nullptr, nullptr, operationContextPtr.GetPtr());
 		if (result.isEmpty()){
 			errorMessage = QString("Unable to split license. Error: Failed to add new license to collection");
 			retVal.message = errorMessage;

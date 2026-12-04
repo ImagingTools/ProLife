@@ -146,6 +146,8 @@ private:
 				std::optional<bool> inUse,
 				const TimeFilterType& timeFilterType) const;
 	void ExtractTimeUnitFromInput(const sdl::V1_0::prolife::CChartInput& input, imtbase::ITimeFilterParam::TimeUnit& unit, imtbase::ITimeFilterParam::InterpretationMode& timeMode) const;
+	// The dashboard shows the documents of the tenant of the request only
+	void AddTenantFilter(iprm::CParamsSet& paramsSet, const ::imtgql::CGqlRequest& gqlRequest) const;
 
 private:
 	I_REF(imtbase::IObjectCollection, m_softwareCollectionCompPtr);
