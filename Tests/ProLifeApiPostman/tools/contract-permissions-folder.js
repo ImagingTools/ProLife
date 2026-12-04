@@ -7,7 +7,8 @@
 // the organizations that gave: what it holds there, the accounts it reads and the account it may change are
 // checked in its own session; so are the members outside the groups, the time before the conclusion, a taken
 // back allocation and a party that leaves. At the end A gives B and D the template of its role at once through the
-// product server, and a change of the template reaches the open session of the delegate of D.
+// product server, and a change of the template reaches the open session of the delegate of D. A template moved to the
+// roles of Puma takes back what it gave in ProLife and gives it again when it comes back.
 const fs = require('fs');
 const path = require('path');
 
@@ -73,6 +74,13 @@ function item(name, query, token, tests, prerequest){
 			: { type: 'noauth' }
 	};
 	return { name: 'NP: ' + name, event, request, response: [] };
+}
+
+// A request to Puma itself: the collection sends the product of ProLife, Puma is asked as its own product
+function pumaItem(name, query, token, tests, prerequest){
+	const result = item(name, query, token, tests, ["pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"].concat(prerequest || []));
+	result.request.url = '{{pumaUrl}}/graphql';
+	return result;
 }
 
 const accepted = (command, label) => `pm.test(${js(label)}, () => pm.expect(ok('${command}'), JSON.stringify(json)).to.eql(true));`;
@@ -420,7 +428,39 @@ const items = [
 	organizationRole('A adds the account change to its role: the template follows', true, VIEW.concat(CHANGE)),
 	permissionsOf('dd in A after the template changed', 'npDDinA', VIEW.concat(CHANGE), true),
 	organizationRole('A empties its role', true, []),
-	permissionsOf('dd in A after the template was emptied', 'npDDinA', [], true)
+	permissionsOf('dd in A after the template was emptied', 'npDDinA', [], true),
+	organizationRole('A gives its role the account view again', true, VIEW),
+	permissionsOf('dd in A after the role gives again', 'npDDinA', VIEW, true),
+
+	// The roles of A are of one product: choosing a role of Puma moves the template there, and what it gave in the
+	// contracts of ProLife is taken back; a request of ProLife reads the template of Puma as giving nothing here
+	pumaItem('The owner of A signs in at Puma',
+		`query Authorization { Authorization(input: { login: "np_oa_{{npRun}}", password: "${PASSWORD}", productId: "Puma" }) { token userId } }`,
+		null, [`pm.test('Authorized', () => pm.expect(payload('Authorization') && payload('Authorization').token, JSON.stringify(json)).to.be.a('string').and.not.empty);`,
+			"pm.environment.set('npPumaLogin', payload('Authorization').token);"]),
+	pumaItem('The owner works in A at Puma',
+		'mutation SelectTenant { SelectTenant(input: { tenantId: "{{npTA}}" }) { ok errorMessage userSession { accessToken } } }',
+		'npPumaLogin', [accepted('SelectTenant', 'Works in A'), "pm.environment.set('npOAPumaToken', payload('SelectTenant').userSession.accessToken);"]),
+	pumaItem('A creates a role at Puma',
+		'mutation RoleAdd { RoleAdd(input: { typeId: "Role", productId: "Puma", id: "{{npPumaRole}}", item: { id: "{{npPumaRole}}", name: "Puma viewer {{npRun}}", roleId: "NpPumaViewer{{npRun}}", productId: "Puma", parentRoles: [], permissions: [], isDefault: false, isGuest: false } }) { id } }',
+		'npOAPumaToken', ["pm.test('Saved', () => pm.expect(errors.length === 0 && payload('RoleAdd') && payload('RoleAdd').id, JSON.stringify(json)).to.eql(env('npPumaRole')));"],
+		["pm.environment.set('npPumaRole', pm.variables.replaceIn('{{$guid}}'));"]),
+	pumaItem('A makes its role of the parties give the role of Puma',
+		'mutation SavePartyRole { SavePartyRole(input: { tenantId: "{{npTA}}", role: { roleId: "{{npRole}}", name: "Subscriber {{npRun}}", isPartyRole: true, isLinkRole: true, grantedRoleIds: ["{{npPumaRole}}"] } }) { success itemId errorMessage changedAllocationCount failedAllocationMessages } }',
+		'npOAPumaToken', [accepted('SavePartyRole', 'Saved at Puma'),
+			"pm.test('What it gave to B and D in ProLife is taken back', () => pm.expect(payload('SavePartyRole').changedAllocationCount, JSON.stringify(json)).to.eql(2));"]),
+	permissionsOf('dd in A after the template left ProLife', 'npDDinA', [], true),
+	item('ProLife reads the template of Puma as giving nothing here',
+		'query GetPartyRoles { GetPartyRoles(input: { tenantId: "{{npTA}}" }) { roles { roleId templateProductId grantedRoleIds templatePermissionIds } errorMessage } }',
+		'npOAToken', [
+			"const role = (((payload('GetPartyRoles') || {}).roles) || []).filter((r) => r.roleId === env('npRole'))[0];",
+			"pm.test('Given in Puma', () => { pm.expect(role, JSON.stringify(json)).to.be.an('object'); pm.expect(role.templateProductId).to.eql('Puma'); pm.expect(role.grantedRoleIds).to.eql([env('npPumaRole')]); });",
+			"pm.test('Nothing of ProLife', () => pm.expect(role.templatePermissionIds).to.eql([]));"]),
+	item('A makes its role of the parties give its role of ProLife again',
+		'mutation SavePartyRole { SavePartyRole(input: { tenantId: "{{npTA}}", role: { roleId: "{{npRole}}", name: "Subscriber {{npRun}}", isPartyRole: true, isLinkRole: true, grantedRoleIds: ["{{npOrgRole}}"] } }) { success itemId errorMessage changedAllocationCount } }',
+		'npOAToken', [accepted('SavePartyRole', 'Saved at ProLife'),
+			"pm.test('B and D get it back', () => pm.expect(payload('SavePartyRole').changedAllocationCount, JSON.stringify(json)).to.eql(2));"]),
+	permissionsOf('dd in A after the template came back', 'npDDinA', VIEW, true)
 ];
 
 // A role of A in the product; the allocations given by the template granting it follow its change
