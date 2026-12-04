@@ -15,7 +15,16 @@
         <Element ComponentName="PageData" X="925" Y="350" Note=""/>
         <Element ComponentName="PagesDemultiplexer" X="925" Y="200" Note=""/>
         <Element ComponentName="SoftwareProductsPage" X="200" Y="300" Note=""/>
-        <Element ComponentName="HardwareVendorsPage" X="1400" Y="900" Note=""/>
+        <Element ComponentName="HardwareVendorsPage" X="1050" Y="750" Note=""/>
+        <Element ComponentName="FeaturesPage" X="450" Y="425" Note=""/>
+        <Element ComponentName="HardwareComponentsPage" X="850" Y="750" Note=""/>
+        <Element ComponentName="HardwareConfigurationsPage" X="650" Y="750" Note=""/>
+        <Element ComponentName="HardwareGroup" X="1050" Y="550" Note=""/>
+        <Element ComponentName="HardwareModelsPage" X="450" Y="750" Note=""/>
+        <Element ComponentName="LicensesPage" X="450" Y="225" Note=""/>
+        <Element ComponentName="ProductsPage" X="450" Y="125" Note=""/>
+        <Element ComponentName="SalesGroup" X="200" Y="600" Note=""/>
+        <Element ComponentName="SoftwareGroup" X="450" Y="550" Note=""/>
     </PositionMap>
     <EmbeddedRegistries>
         <EmbededRegistry Id="PageData">
@@ -25,8 +34,16 @@
                 <Element ComponentName="DevicesPage" X="150" Y="225" Note=""/>
                 <Element ComponentName="OrdersPage" X="750" Y="225" Note=""/>
                 <Element ComponentName="SoftwareProductsPage" X="450" Y="225" Note=""/>
-                <Element ComponentName="HardwareModelsPage" X="650" Y="225" Note=""/>
+                <Element ComponentName="HardwareModelsPage" X="150" Y="500" Note=""/>
                 <Element ComponentName="WorkspacePage" X="600" Y="400" Note=""/>
+                <Element ComponentName="CollectionExportController" X="1300" Y="75" Note=""/>
+                <Element ComponentName="ExportPermissionChecker" X="1300" Y="400" Note=""/>
+                <Element ComponentName="FeaturesPage" X="425" Y="350" Note=""/>
+                <Element ComponentName="HardwareComponentsPage" X="450" Y="500" Note=""/>
+                <Element ComponentName="HardwareConfigurationsPage" X="750" Y="500" Note=""/>
+                <Element ComponentName="LicensesPage" X="775" Y="350" Note=""/>
+                <Element ComponentName="HardwareVendorsPage" X="1100" Y="500" Note=""/>
+                <Element ComponentName="ProductsPage" X="150" Y="350" Note=""/>
             </PositionMap>
             <EmbeddedRegistries/>
         </EmbededRegistry>

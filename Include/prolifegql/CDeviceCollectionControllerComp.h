@@ -5,6 +5,7 @@
 #include <imtgql/IGqlRequestProvider.h>
 
 // ProLife includes
+#include <prolifegql/TCollectionExportProviderCompWrap.h>
 #include <prolifedata/IDeviceInfo.h>
 #include <prolifedata/IGroupFilterParamJoiner.h>
 #include <GeneratedFiles/prolifesdl/SDL/1.0/CPP/Sensors_fwd.h>
@@ -14,10 +15,10 @@ namespace prolifegql
 {
 
 
-class CDeviceCollectionControllerComp: public sdl::V1_0::prolife::CDeviceCollectionControllerCompBase
+class CDeviceCollectionControllerComp: public TCollectionExportProviderCompWrap<sdl::V1_0::prolife::CDeviceCollectionControllerCompBase>
 {
 public:
-	typedef sdl::V1_0::prolife::CDeviceCollectionControllerCompBase BaseClass;
+	typedef TCollectionExportProviderCompWrap<sdl::V1_0::prolife::CDeviceCollectionControllerCompBase> BaseClass;
 
 	I_BEGIN_COMPONENT(CDeviceCollectionControllerComp);
 		I_ASSIGN(m_orderCollectionCompPtr, "OrderCollection", "Order collection", true, "OrderCollection");

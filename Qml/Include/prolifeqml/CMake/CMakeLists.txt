@@ -49,6 +49,9 @@ list(APPEND webdirs ${buildwebdir}/src/prolifeHardwareComponentCollectionDocumen
 list(APPEND webdirs ${AUX_INCLUDE_DIR}/prolifesdl/SDL/1.0/QML/prolifeHardwareConfigurationCollectionDocumentServiceSdl)
 list(APPEND webdirs ${buildwebdir}/src/prolifeHardwareConfigurationCollectionDocumentServiceSdl)
 
+list(APPEND webdirs ${AUX_INCLUDE_DIR}/prolifesdl/SDL/1.0/QML/prolifeCollectionExportSdl)
+list(APPEND webdirs ${buildwebdir}/src/prolifeCollectionExportSdl)
+
 list(APPEND webdirs ${PROJECT_SOURCE_DIR}/../../../../Impl/ProLifeLoc/Translations)
 list(APPEND webdirs ${buildwebdir}/Resources/Translations)
 

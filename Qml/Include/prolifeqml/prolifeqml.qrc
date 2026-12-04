@@ -8,6 +8,7 @@
         <file alias="ProLife/OrderEditor.qml">OrderEditor.qml</file>
         <file alias="ProLife/DeviceEditor.qml">DeviceEditor.qml</file>
         <file alias="ProLife/LicenseFileController.qml">LicenseFileController.qml</file>
+        <file alias="ProLife/TableExportController.qml">TableExportController.qml</file>
         <file alias="ProLife/ProductEditorDialog.qml">ProductEditorDialog.qml</file>
         <file alias="ProLife/OrderEditorCommandsDelegate.qml">OrderEditorCommandsDelegate.qml</file>
         <file alias="ProLife/DeviceCollectionView.qml">DeviceCollectionView.qml</file>

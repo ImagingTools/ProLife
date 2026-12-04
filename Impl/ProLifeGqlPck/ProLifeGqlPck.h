@@ -38,6 +38,7 @@
 #include <prolifegql/CSoftwareControllerComp.h>
 #include <prolifegql/CDeviceCollectionDocumentServiceComp.h>
 #include <prolifegql/CSelectableItemInfoProviderComp.h>
+#include <prolifegql/CCollectionExportControllerComp.h>
 
 
 /**
@@ -85,6 +86,7 @@ typedef prolifegql::CWorkspaceControllerComp WorkspaceController;
 typedef prolifegql::CSoftwareControllerComp SoftwareController;
 typedef prolifegql::CDeviceCollectionDocumentServiceComp DeviceCollectionDocumentService;
 typedef prolifegql::CSelectableItemInfoProviderComp SelectableItemInfoProvider;
+typedef prolifegql::CCollectionExportControllerComp CollectionExportController;
 
 
 } // namespace ImtLicenseGqlPck

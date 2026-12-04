@@ -667,6 +667,66 @@
                             </AttributeInfoMap>
                         </Data>
                     </Element>
+                    <Element Id="CollectionExportController" PackageId="ProLifeGqlPck" ComponentId="CollectionExportController">
+                        <Data IsEnabled="true" Flags="0">
+                            <AttributeInfoMap>
+                                <AttributeInfo Id="AccountCollectionController" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="AccountsPage/CollectionController"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="AccountGroupFilterParamJoiner" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="AccountsPage/GroupFilterParamJoiner"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="CommandIds" Type="Id[]" ExportId="">
+                                    <Data IsEnabled="true">
+                                        <Values>
+                                            <Value>ExportCollection</Value>
+                                        </Values>
+                                    </Data>
+                                </AttributeInfo>
+                                <AttributeInfo Id="DeviceCollectionController" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="DevicesPage/CollectionController"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="DeviceGroupFilterParamJoiner" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="DevicesPage/GroupFilterParamJoiner"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="ExportPermissionChecker" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="ExportPermissionChecker"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="HardwareComponentCollectionController" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="HardwareComponentsPage/CollectionController"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="HardwareConfigurationCollectionController" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="HardwareConfigurationsPage/CollectionController"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="MaxRowCount" Type="Integer" ExportId="">
+                                    <Data IsEnabled="true" Value="100000"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="OrderCollectionController" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="OrdersPage/CollectionController"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="OrderGroupFilterParamJoiner" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="OrdersPage/GroupFilterParamJoiner"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="SoftwareCollectionController" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="SoftwareProductsPage/CollectionController"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="SoftwareGroupFilterParamJoiner" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="SoftwareProductsPage/GroupFilterParamJoiner"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="UserActionManager" Type="Reference" ExportId="UserActionManager">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                            </AttributeInfoMap>
+                        </Data>
+                    </Element>
+                    <Element Id="ExportPermissionChecker" PackageId="ImtAuthPck" ComponentId="CheckPermissionOr">
+                        <Data IsEnabled="true" Flags="0">
+                            <AttributeInfoMap/>
+                        </Data>
+                    </Element>
                     <Element Id="Demultiplexer" PackageId="ImtServerGqlPck" ComponentId="GraphQLDemultiplexer">
                         <Data IsEnabled="true" Flags="0">
                             <AttributeInfoMap>
@@ -685,6 +745,7 @@
                                             <Value>HardwareComponentsPage</Value>
                                             <Value>HardwareConfigurationsPage</Value>
                                             <Value>HardwareVendorsPage</Value>
+                                            <Value>CollectionExportController</Value>
                                         </Values>
                                     </Data>
                                 </AttributeInfo>
