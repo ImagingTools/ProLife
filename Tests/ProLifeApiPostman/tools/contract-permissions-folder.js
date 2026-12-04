@@ -3,10 +3,12 @@
 //
 // A, B, C and D sign one contract. A is linked with B, C and D, B with C. A gives B the account view, B gives A
 // the account view and change, C gives A the account view, B gives C the account view; D gives and receives
-// nothing. Every receiver gives what it received to a group of its own. Then a member of each group works in
-// the organizations that gave: what it holds there, the accounts it reads and the account it may change are
-// checked in its own session; so are the members outside the groups, the time before the conclusion, a taken
-// back allocation and a party that leaves. At the end A gives B and D the template of its role at once through the
+// nothing. Every receiver gives what it received to a group of its own, each on another level: A and D for all
+// their contracts (D before it receives anything), B for the contract, C for the one allocation. Then a member of each
+// group works in the organizations that gave: what it holds there, the accounts it reads and the account it may change
+// are checked in its own session; so are the members outside the groups, the time before the conclusion, B moving its
+// choice between the levels, the refusals of a choice made for another organization or by a member who may not
+// distribute, a taken back allocation and a party that leaves. At the end A gives B and D the template of its role at once through the
 // product server, and a change of the template reaches the open session of the delegate of D. A template moved to the
 // roles of Puma takes back what it gave in ProLife and gives it again when it comes back.
 const fs = require('fs');
@@ -156,14 +158,11 @@ function receivedAllocations(L){
 			`pm.test('Read', () => pm.expect(ok('GetContract'), JSON.stringify(json)).to.eql(true));`]);
 }
 
-function group(L, allocations){
+function group(L){
 	return [
 		item(`Owner of ${L} makes a group of delegates`,
 			`mutation GroupAdd { GroupAdd(input: { typeId: "Group", productId: "{{productId}}", id: "{{npG${L}}}", item: { id: "{{npG${L}}}", productId: "{{productId}}", name: "Contract delegates ${L} {{npRun}}", description: "", roles: [], users: [], parentGroups: [] } }) { id } }`,
 			`npO${L}Token`, [accepted('GroupAdd', 'Group created')], [`pm.environment.set('npG${L}', pm.variables.replaceIn('{{$guid}}'));`]),
-		...allocations.map((key) => item(`${L} gives what ${key[0]} gave it to the group`,
-			`mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: "{{npT${L}}}", contractId: "{{npContract}}", allocationId: "{{npAlloc${key}}}", groupIds: ["{{npG${L}}}"] }) ${COMMAND} }`,
-			`npO${L}Token`, [accepted('SetContractAllocationGroups', 'The group receives the permissions')])),
 		item(`UserAdd delegate of ${L} in the group`,
 			`mutation UserAdd { UserAdd(input: { typeId: "User", productId: "{{productId}}", id: "{{npD${L}Id}}", item: { id: "{{npD${L}Id}}", productId: "{{productId}}", name: "Contract Delegate ${L}", username: "np_d${L.toLowerCase()}_{{npRun}}", password: "${PASSWORD}", email: "np_d${L.toLowerCase()}_{{npRun}}@prolifeapi.test", groups: [{id: "{{npG${L}}}", direct: true}], roles: [], permissions: [], systemInfos: [] } }) { id } }`,
 			'npSu', [accepted('UserAdd', 'Delegate created')], [`pm.environment.set('npD${L}Id', pm.variables.replaceIn('{{$guid}}'));`]),
@@ -172,6 +171,19 @@ function group(L, allocations){
 			'npSu', [accepted('AddMembership', 'Member')])
 	];
 }
+
+// The groups of L getting what the others give it: for all its contracts (level 'organization'), for the contract
+// ('contract') or for one allocation (its key, e.g. 'AB'). No groups is nobody; null groups drops the choice of the level.
+function receive(label, L, level, groups, token, tests){
+	const contractId = level === 'organization' ? '' : '{{npContract}}';
+	const allocationId = level === 'organization' || level === 'contract' ? '' : `{{npAlloc${level}}}`;
+	const groupIds = (groups || []).map((g) => `"{{npG${g}}}"`).join(', ');
+	return item(label,
+		`mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: "{{npT${L}}}", contractId: "${contractId}", allocationId: "${allocationId}", inherit: ${groups === null}, groupIds: [${groupIds}] }) ${COMMAND} }`,
+		token || `npO${L}Token`, tests || [accepted('SetContractAllocationGroups', 'Chosen')]);
+}
+
+const PRIVATE_GROUPS = '{ receivedGroupsChosen receivedGroupIds organizationReceivedGroupIds allocationGroups { allocationId groupIds } }';
 
 // ---------------------------------------------------------------- the sessions of the delegates
 
@@ -332,7 +344,11 @@ const items = [
 	...['A', 'B', 'C', 'D'].map(receivedAllocations),
 	item('A cannot choose the groups of B', `mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: "{{npTA}}", contractId: "{{npContract}}", allocationId: "{{npAllocAB}}", groupIds: [] }) ${COMMAND} }`,
 		'npOAToken', refusedFor('SetContractAllocationGroups', 'only the permissions it receives')),
-	...group('A', ['BA', 'CA']), ...group('B', ['AB']), ...group('C', ['BC']), ...group('D', []),
+	...ORGS.flatMap(group),
+	receive('A gives what it receives under all its contracts to its group', 'A', 'organization', ['A']),
+	receive('B gives what it receives under the contract to its group', 'B', 'contract', ['B']),
+	receive('C gives what B gave it to its group', 'C', 'BC', ['C']),
+	receive('D gives what it may receive under all its contracts to its group before it receives anything', 'D', 'organization', ['D']),
 	item('UserAdd member of B outside the group',
 		'mutation UserAdd { UserAdd(input: { typeId: "User", productId: "{{productId}}", id: "{{npXBId}}", item: { id: "{{npXBId}}", productId: "{{productId}}", name: "Contract Member B", username: "np_xb_{{npRun}}", password: "' + PASSWORD + '", email: "np_xb_{{npRun}}@prolifeapi.test", groups: [], roles: [], permissions: [], systemInfos: [] } }) { id } }',
 		'npSu', [accepted('UserAdd', 'Member created')], ["pm.environment.set('npXBId', pm.variables.replaceIn('{{$guid}}'));"]),
@@ -385,6 +401,46 @@ const items = [
 	...cannotEnter('dd', 'B'),
 	...cannotEnter('xb', 'A', 'outside the group'),
 
+	// Each organization reads its own choices: B the one of the contract, A the one of all its contracts
+	item('B reads its choice for the contract',
+		`query GetContract { GetContract(input: { tenantId: "{{npTB}}", contractId: "{{npContract}}" }) { privateInfo ${PRIVATE_GROUPS} errorMessage } }`,
+		'npOBToken', [
+			"const info = (payload('GetContract') || {}).privateInfo || {};",
+			"pm.test('Chosen for the contract', () => { pm.expect(info.receivedGroupsChosen, JSON.stringify(json)).to.eql(true); pm.expect(info.receivedGroupIds).to.eql([env('npGB')]); });",
+			"pm.test('Nothing for all its contracts, nothing for an allocation', () => { pm.expect(info.organizationReceivedGroupIds, JSON.stringify(json)).to.eql([]); pm.expect(info.allocationGroups).to.eql([]); });"]),
+	item('A reads its choice for all its contracts with them',
+		'query GetContracts { GetContracts(input: { tenantId: "{{npTA}}" }) { receivedGroupIds errorMessage } }',
+		'npOAToken', ["pm.test('Its group', () => pm.expect((payload('GetContracts') || {}).receivedGroupIds, JSON.stringify(json)).to.eql([env('npGA')]));"]),
+	item('A reads its own choices in the contract, none of B',
+		`query GetContract { GetContract(input: { tenantId: "{{npTA}}", contractId: "{{npContract}}" }) { privateInfo ${PRIVATE_GROUPS} errorMessage } }`,
+		'npOAToken', [
+			"const info = (payload('GetContract') || {}).privateInfo || {};",
+			"pm.test('Follows the choice of A for all its contracts', () => { pm.expect(info.receivedGroupsChosen, JSON.stringify(json)).to.eql(false); pm.expect(info.organizationReceivedGroupIds).to.eql([env('npGA')]); });",
+			"pm.test('Not a group of B', () => pm.expect(JSON.stringify(info), JSON.stringify(json)).to.not.include(env('npGB')));"]),
+
+	// Only the receiver chooses, from its own groups, and only a member who may distribute
+	receive('A cannot choose for all contracts of B', 'B', 'organization', ['A'], 'npOAToken', refusedFor('SetContractAllocationGroups', 'does not match')),
+	receive('A cannot make the allocation it gave B follow anything', 'A', 'AB', null, 'npOAToken', refusedFor('SetContractAllocationGroups', 'only the permissions it receives')),
+	receive('B cannot give what it receives to a group of A', 'B', 'organization', ['A'], 'npOBToken', refusedFor('SetContractAllocationGroups', 'not a group of the organization')),
+	item('B cannot name an allocation without its contract',
+		`mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: "{{npTB}}", contractId: "", allocationId: "{{npAllocAB}}", groupIds: ["{{npGB}}"] }) ${COMMAND} }`,
+		'npOBToken', refusedFor('SetContractAllocationGroups', 'An allocation belongs to a contract')),
+	...enter('xb', 'B', 'npXBinB'),
+	receive('A member of B who may not distribute cannot choose', 'B', 'organization', ['B'], 'npXBinB', refusedFor('SetContractAllocationGroups', 'Access denied')),
+
+	// B moves its choice between the levels; the open session of the delegate of B follows every move
+	receive('B gives the allocation of A to nobody', 'B', 'AB', []),
+	permissionsOf('db in A when the allocation goes to nobody', 'npDBinA', [], true),
+	receive('B makes the allocation follow the contract again', 'B', 'AB', null),
+	...enter('db', 'A', 'npDBinA'),
+	permissionsOf('db in A when the allocation follows the contract', 'npDBinA', VIEW, true),
+	receive('B makes the contract follow its choice for all its contracts, which is none', 'B', 'contract', null),
+	permissionsOf('db in A when nothing is chosen above the contract', 'npDBinA', [], true),
+	receive('B gives what it receives under all its contracts to its group', 'B', 'organization', ['B']),
+	...enter('db', 'A', 'npDBinA'),
+	permissionsOf('db in A by the choice of B for all its contracts', 'npDBinA', VIEW, true),
+	...cannotEnter('xb', 'A', 'outside the group chosen for all contracts'),
+
 	// A takes back what it gave B: the open session of the delegate of B loses it at once, also right after a read
 	accountsOf('db in A right before the take back', 'npDBinA', ['A']),
 	item('A takes back what it gave B',
@@ -420,9 +476,7 @@ const items = [
 			"const results = (payload('GiveContractPermissionsToMany') || {}).results || [];",
 			"pm.test('Given to both', () => pm.expect(results.map((r) => r.status), JSON.stringify(json)).to.eql(['Done', 'Done']));",
 			"pm.environment.set('npAllocTD', (results[1] || {}).allocationId || '');"]),
-	item('D gives the template of A to its group',
-		`mutation SetContractAllocationGroups { SetContractAllocationGroups(input: { tenantId: "{{npTD}}", contractId: "{{npContract}}", allocationId: "{{npAllocTD}}", groupIds: ["{{npGD}}"] }) ${COMMAND} }`,
-		'npODToken', [accepted('SetContractAllocationGroups', 'The group receives the template')]),
+	// D chose its group for all its contracts before: the template reaches it without a command
 	...enter('dd', 'A', 'npDDinA'),
 	permissionsOf('dd in A by the template', 'npDDinA', VIEW, true),
 	organizationRole('A adds the account change to its role: the template follows', true, VIEW.concat(CHANGE)),
