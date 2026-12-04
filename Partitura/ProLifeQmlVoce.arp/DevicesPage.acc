@@ -291,6 +291,9 @@
                     <AttributeInfo Id="DocumentShareManager" Type="Reference" ExportId="DocumentShareManager">
                         <Data IsEnabled="false"/>
                     </AttributeInfo>
+                    <AttributeInfo Id="ContractDocumentJournal" Type="Reference" ExportId="ContractDocumentJournal">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
                 </AttributeInfoMap>
             </Data>
         </Element>

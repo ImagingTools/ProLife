@@ -11,6 +11,8 @@
 #include <prolifedata/CCustomerInfo.h>
 #include <prolifedata/prolifedata.h>
 #include <prolifedata/CGroupFilter.h>
+#include <imtauth/imtauth.h>
+#include <imtservergql/imtservergql.h>
 
 
 namespace prolifegql
@@ -18,6 +20,46 @@ namespace prolifegql
 
 
 // protected methods
+
+namespace
+{
+
+
+/**
+	The fields of a customer by the permission changing them (/AccountManagement/Edit/Change/<field>), as the editor groups them.
+*/
+QHash<QByteArray, QString> GetPermissionFields(const prolifedata::CCustomerInfo& customer)
+{
+	QHash<QByteArray, QString> retVal;
+	retVal.insert("Name", QStringList{customer.GetName(), customer.GetWebsite(),
+				QString::number(customer.IsManufacturer()), QString::number(customer.IsSupplier())}.join('\n'));
+	retVal.insert("Description", customer.GetDescription());
+	retVal.insert("Email", customer.GetEmail());
+	retVal.insert("CustomerId", QString::fromUtf8(customer.GetCustomerId()));
+
+	QByteArrayList groups = customer.GetGroups();
+	std::sort(groups.begin(), groups.end());
+	retVal.insert("Groups", QString::fromUtf8(groups.join(';')));
+
+	QString address;
+	const imtaccount::IAddressProvider* addressProviderPtr = customer.GetAddresses();
+	if (addressProviderPtr != nullptr){
+		const imtbase::ICollectionInfo::Ids addressIds = addressProviderPtr->GetAddressList().GetElementIds();
+		const imtaccount::IAddress* addressPtr = addressIds.isEmpty() ? nullptr : addressProviderPtr->GetAddress(addressIds[0]);
+		// A save always gives an address: an empty one is no address
+		if (addressPtr != nullptr && (!addressPtr->GetCity().isEmpty() || !addressPtr->GetCountry().isEmpty()
+					|| !addressPtr->GetStreet().isEmpty() || addressPtr->GetPostalCode() > 0)){
+			address = QStringList{addressPtr->GetCity(), addressPtr->GetCountry(), addressPtr->GetStreet(), QString::number(addressPtr->GetPostalCode())}.join('\n');
+		}
+	}
+	retVal.insert("CompanyAddress", address);
+
+	return retVal;
+}
+
+
+} // anonymous namespace
+
 
 bool CCustomerCollectionControllerComp::IsVendorCollection() const
 {
@@ -411,7 +453,7 @@ void CCustomerCollectionControllerComp::SetAdditionalFilters(
 
 
 bool CCustomerCollectionControllerComp::UpdateObjectFromRepresentationRequest(
-			const imtgql::CGqlRequest& /*rawGqlRequest*/,
+			const imtgql::CGqlRequest& rawGqlRequest,
 			const sdl::V1_0::prolife::CAccountUpdateGqlRequest& accountUpdateRequest,
 			istd::IChangeable& object,
 			QString& errorMessage) const
@@ -442,10 +484,59 @@ bool CCustomerCollectionControllerComp::UpdateObjectFromRepresentationRequest(
 		return false;
 	}
 
-	customerInfoPtr->ResetData();
+	// A customer is changed field by field: the command lets a user in holding any of the field permissions,
+	// each changed field needs its own. A vendor is changed as a whole, with the permission of the command
+	const QHash<QByteArray, QString> previousFields = GetPermissionFields(*customerInfoPtr);
 
-	if (!FillObjectFromRepresentation(accountData, object, objectId, errorMessage)){
+	// The change is made on a copy: the object changes only once it is allowed
+	istd::IChangeableUniquePtr candidatePtr = object.CloneMe();
+	prolifedata::CCustomerInfo* candidateInfoPtr = dynamic_cast<prolifedata::CCustomerInfo*>(candidatePtr.GetPtr());
+	if (candidateInfoPtr == nullptr){
+		errorMessage = QStringLiteral("Unable to update customer. Error: The customer could not be copied");
+		SendErrorMessage(0, errorMessage, "CCustomerCollectionControllerComp");
+
+		return false;
+	}
+
+	candidateInfoPtr->ResetData();
+
+	if (!FillObjectFromRepresentation(accountData, *candidateInfoPtr, objectId, errorMessage)){
 		errorMessage = QString("Unable to update customer. Error: '%1'").arg(errorMessage);
+		return false;
+	}
+
+	const imtgql::IGqlContext* gqlContextPtr = rawGqlRequest.GetRequestContext();
+	const imtauth::IUserInfo* userInfoPtr = gqlContextPtr != nullptr ? gqlContextPtr->GetUserInfo() : nullptr;
+	if (!IsVendorCollection() && (userInfoPtr == nullptr || !userInfoPtr->IsAdmin())){
+		if (gqlContextPtr == nullptr || userInfoPtr == nullptr){
+			errorMessage = QStringLiteral("Unable to update customer. Error: User is unknown");
+
+			return false;
+		}
+
+		const imtauth::IUserInfo::FeatureIds heldPermissions = imtservergql::GetUserPermissions(*gqlContextPtr);
+		const QHash<QByteArray, QString> changedFields = GetPermissionFields(*candidateInfoPtr);
+		QStringList deniedFields;
+		for (auto iter = changedFields.constBegin(); iter != changedFields.constEnd(); ++iter){
+			if (iter.value() != previousFields.value(iter.key())
+						&& !imtauth::HasPermission(heldPermissions, QByteArrayLiteral("/AccountManagement/Edit/Change/") + iter.key())){
+				deniedFields << QString::fromUtf8(iter.key());
+			}
+		}
+
+		if (!deniedFields.isEmpty()){
+			std::sort(deniedFields.begin(), deniedFields.end());
+			errorMessage = QStringLiteral("No permission to change: %1").arg(deniedFields.join(QStringLiteral(", ")));
+			SendWarningMessage(0, errorMessage, "CCustomerCollectionControllerComp");
+
+			return false;
+		}
+	}
+
+	if (!object.CopyFrom(*candidateInfoPtr)){
+		errorMessage = QStringLiteral("Unable to update customer. Error: The changes could not be applied");
+		SendErrorMessage(0, errorMessage, "CCustomerCollectionControllerComp");
+
 		return false;
 	}
 
