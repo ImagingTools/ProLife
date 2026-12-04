@@ -75,6 +75,11 @@ private:
 	};
 
 	bool FindCollection(const QByteArray& collectionId, CollectionInfo& collectionInfo) const;
+	bool ReadDocuments(
+				const imtbase::IObjectCollection& collection,
+				const iprm::IParamsSet& filterParams,
+				prolifedata::CDocumentTableExporter& exporter,
+				bool& isTruncated) const;
 	bool CheckViewPermission(const ::imtgql::CGqlRequest& gqlRequest, const CollectionInfo& collectionInfo) const;
 	bool PrepareFilterParams(
 				const ::imtgql::CGqlRequest& gqlRequest,

@@ -41,7 +41,7 @@ declare_target_dependencies(prolifesdl		LINK_SCOPE PUBLIC	ImtCore::imtbasesdl)
 # --- Libraries --------------------------------------------------------------
 declare_target_dependencies(prolifedata	LINK_SCOPE PUBLIC	ImtCore::imtaccount ImtCore::imtauth)
 declare_target_dependencies(prolifedb		LINK_SCOPE PUBLIC	ImtCore::imtdb)
-declare_target_dependencies(prolifegql		LINK_SCOPE PUBLIC	prolifesdl prolifedata ImtCore::imtguigql ImtCore::imtgui)
+declare_target_dependencies(prolifegql		LINK_SCOPE PUBLIC	prolifesdl prolifedata ImtCore::imtguigql ImtCore::imtgui ImtCore::imtdb)
 
 # --- QML / style web-resource libraries -------------------------------------
 if(QT_VERSION_MAJOR EQUAL 6)

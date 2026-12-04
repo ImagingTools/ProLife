@@ -1068,6 +1068,77 @@
       "name": "03 Devices",
       "item": [
         {
+          "name": "Device export uses one row per document",
+          "item": [
+            {
+              "name": "Get all visible device document IDs",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query DevicesList { DevicesList(input: { viewParams: { count: 0, offset: 0 } }) { items { id } } }",
+                    "variables": ""
+                  }
+                },
+                "url": "{{baseUrl}}/graphql"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "pm.test(\"The device list contains IDs\", function () {",
+                      "  pm.expect(json.errors || []).to.have.length(0);",
+                      "  const ids = json.data.DevicesList.items.map(item => item.id);",
+                      "  pm.expect(ids).to.not.be.empty;",
+                      "  pm.collectionVariables.set(\"deviceExportUniqueCount\", new Set(ids).size);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Export Devices as CSV",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query ExportCollection { ExportCollection(input: { collectionId: \"Devices\", format: \"csv\" }) { fileName rowCount isTruncated } }",
+                    "variables": ""
+                  }
+                },
+                "url": "{{baseUrl}}/graphql"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "pm.test(\"The CSV has one row per visible device document\", function () {",
+                      "  pm.expect(json.errors || []).to.have.length(0);",
+                      "  const result = json.data.ExportCollection;",
+                      "  pm.expect(result.fileName).to.match(/^Devices_.*\\.csv$/);",
+                      "  pm.expect(result.isTruncated).to.eql(false);",
+                      "  pm.expect(result.rowCount).to.eql(Number(pm.collectionVariables.get(\"deviceExportUniqueCount\")));",
+                      "});",
+                      "pm.collectionVariables.unset(\"deviceExportUniqueCount\");"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
           "name": "DeviceAdd",
           "request": {
             "method": "POST",

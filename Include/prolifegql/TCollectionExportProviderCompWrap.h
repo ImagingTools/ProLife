@@ -1,13 +1,8 @@
 #pragma once
 
 
-// Qt includes
-#include <QtCore/QJsonDocument>
-
 // ACF includes
 #include <icomp/CComponentBase.h>
-#include <iser/ISerializable.h>
-#include <iser/CJsonMemWriteArchive.h>
 
 // ProLife includes
 #include <prolifegql/ICollectionExportProvider.h>
@@ -40,7 +35,6 @@ public:
 				const imtgql::CGqlRequest& gqlRequest,
 				const imtgql::CGqlParamObject& selectionParams,
 				iprm::CParamsSet& filterParams) const override;
-	virtual bool GetDocumentJson(const QByteArray& objectId, QJsonObject& document) const override;
 };
 
 
@@ -68,42 +62,6 @@ bool TCollectionExportProviderCompWrap<Base>::CreateExportFilterParams(
 	if (isTenantFilterEnabled && filterParams.GetParameter("TenantFilter") == nullptr){
 		return false;
 	}
-
-	return true;
-}
-
-
-template <class Base>
-bool TCollectionExportProviderCompWrap<Base>::GetDocumentJson(const QByteArray& objectId, QJsonObject& document) const
-{
-	const imtbase::IObjectCollection* collectionPtr = GetExportCollection();
-	if (collectionPtr == nullptr){
-		return false;
-	}
-
-	imtbase::IObjectCollection::DataPtr dataPtr;
-	if (!collectionPtr->GetObjectData(objectId, dataPtr)){
-		return false;
-	}
-
-	iser::ISerializable* serializablePtr = dynamic_cast<iser::ISerializable*>(dataPtr.GetPtr());
-	if (serializablePtr == nullptr){
-		return false;
-	}
-
-	// Serialize the document fields with the collection's version info.
-	iser::CJsonMemWriteArchive archive(this->m_versionInfoCompPtr.IsValid() ? this->m_versionInfoCompPtr.GetPtr() : nullptr, false);
-	if (!serializablePtr->Serialize(archive)){
-		return false;
-	}
-
-	QJsonParseError parseError;
-	QJsonDocument jsonDocument = QJsonDocument::fromJson(archive.GetData(), &parseError);
-	if (parseError.error != QJsonParseError::NoError || !jsonDocument.isObject()){
-		return false;
-	}
-
-	document = jsonDocument.object();
 
 	return true;
 }

@@ -4,14 +4,19 @@
 
 // Qt includes
 #include <QtCore/QDateTime>
+#include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
+#include <QtCore/QSet>
 
 // ACF includes
-#include <ilog/CMessageContainer.h>
+#include <istd/TDelPtr.h>
 
 // ImtCore includes
 #include <imtauth/CUserInfo.h>
 #include <imtauth/IUserRecentAction.h>
+#include <imtbase/CComplexCollectionFilter.h>
+#include <imtdb/CSqlDatabaseDocumentDelegateCompBase.h>
+#include <imtdb/CSqlDatabaseObjectCollectionIterator.h>
 #include <imtgql/IGqlContext.h>
 #include <imtservergql/imtservergql.h>
 
@@ -91,34 +96,13 @@ sdl::V1_0::prolife::CCollectionExportPayload CCollectionExportControllerComp::On
 		return retVal;
 	}
 
-	const int maxRowCount = qMax(1, *m_maxRowCountAttrPtr);
-
-	// one more than allowed, to know that the export was cut
-	ilog::CMessageContainer readLog;
-	imtbase::ICollectionInfo::Ids objectIds = collectionPtr->GetElementIds(0, maxRowCount + 1, &filterParams, &readLog);
-	if (readLog.GetWorstCategory() >= istd::IInformationProvider::IC_ERROR){
+	prolifedata::CDocumentTableExporter exporter;
+	bool isTruncated = false;
+	if (!ReadDocuments(*collectionPtr, filterParams, exporter, isTruncated)){
 		errorMessage = QString("Unable to export the collection '%1'. Error: The document selection could not be read").arg(qPrintable(collectionId));
 		SendErrorMessage(0, errorMessage, "CCollectionExportControllerComp");
 
 		return retVal;
-	}
-
-	const bool isTruncated = objectIds.count() > maxRowCount;
-	if (isTruncated){
-		objectIds = objectIds.mid(0, maxRowCount);
-	}
-
-	prolifedata::CDocumentTableExporter exporter;
-	for (const QByteArray& objectId : std::as_const(objectIds)){
-		QJsonObject document;
-		if (!collectionInfo.providerPtr->GetDocumentJson(objectId, document)){
-			errorMessage = QString("Unable to export the collection '%1'. Error: A selected document could not be read").arg(qPrintable(collectionId));
-			SendErrorMessage(0, errorMessage, "CCollectionExportControllerComp");
-
-			return retVal;
-		}
-
-		exporter.AddDocument(objectId, document);
 	}
 
 	const QByteArray fileData = exporter.CreateFile(format, QString::fromUtf8(collectionId));
@@ -140,6 +124,88 @@ sdl::V1_0::prolife::CCollectionExportPayload CCollectionExportControllerComp::On
 
 
 // private methods
+
+bool CCollectionExportControllerComp::ReadDocuments(
+			const imtbase::IObjectCollection& collection,
+			const iprm::IParamsSet& filterParams,
+			prolifedata::CDocumentTableExporter& exporter,
+			bool& isTruncated) const
+{
+	imtbase::CComplexCollectionFilter exportFilter;
+	const auto* tableFilterPtr = dynamic_cast<const imtbase::IComplexCollectionFilter*>(filterParams.GetParameter("ComplexFilter"));
+	if (tableFilterPtr != nullptr && !exportFilter.CopyFrom(*tableFilterPtr)){
+		return false;
+	}
+
+	// Keep the table's sort order and make ties stable across pages.
+	const QByteArray& idColumn = imtdb::CSqlDatabaseDocumentDelegateCompBase::s_documentIdColumn;
+	const auto* idFieldPtr = exportFilter.GetEditableFieldInfo(idColumn);
+	if (idFieldPtr == nullptr || !(idFieldPtr->metaInfo.flags & imtbase::IComplexCollectionFilter::SO_SORT) ||
+				idFieldPtr->metaInfo.sortingOrder == imtbase::IComplexCollectionFilter::SO_NO_ORDER){
+		auto fields = exportFilter.GetFields();
+		imtbase::IComplexCollectionFilter::FieldInfo idField(idColumn);
+		idField.metaInfo.flags = imtbase::IComplexCollectionFilter::SO_SORT;
+		idField.metaInfo.sortingOrder = imtbase::IComplexCollectionFilter::SO_ASC;
+		fields.append(idField);
+		exportFilter.SetFields(fields);
+	}
+
+	iprm::CParamsSet selectionParams;
+	selectionParams.SetSlaveSet(&filterParams);
+	selectionParams.SetEditableParameter("ComplexFilter", &exportFilter);
+
+	const int maxRowCount = qMax(1, *m_maxRowCountAttrPtr);
+	constexpr int pageSize = 4096;
+	QSet<QByteArray> exportedIds;
+	int offset = 0;
+	while (true){
+		// Read one more distinct document to tell whether the result was truncated.
+		const int count = qMin(maxRowCount - exporter.GetRowCount(), pageSize - 1) + 1;
+		istd::TDelPtr<imtbase::IObjectCollectionIterator> iteratorPtr(
+					collection.CreateObjectCollectionIterator(QByteArray(), offset, count, &selectionParams));
+		auto* sqlIteratorPtr = dynamic_cast<imtdb::CSqlDatabaseObjectCollectionIterator*>(iteratorPtr.GetPtr());
+		if (sqlIteratorPtr == nullptr || sqlIteratorPtr->GetElementsCount() < 0){
+			return false;
+		}
+
+		int rowsRead = 0;
+		while (sqlIteratorPtr->Next()){
+			++rowsRead;
+			const QByteArray objectId = sqlIteratorPtr->GetObjectId();
+			if (objectId.isEmpty()){
+				return false;
+			}
+
+			// A join in the table selection can return the same document several times.
+			if (exportedIds.contains(objectId)){
+				continue;
+			}
+			if (exporter.GetRowCount() == maxRowCount){
+				isTruncated = true;
+				return true;
+			}
+
+			const QSqlRecord record = sqlIteratorPtr->GetRecord();
+			const QByteArray data = record.value(imtdb::CSqlDatabaseDocumentDelegateCompBase::s_documentColumn).toByteArray();
+			const QJsonDocument storedDocument = QJsonDocument::fromJson(data);
+			if (!storedDocument.isObject()){
+				return false;
+			}
+
+			QJsonObject document = storedDocument.object();
+			// The ACF archive header describes the serialization format.
+			document.remove(QStringLiteral("AcfHeader"));
+			exporter.AddDocument(objectId, document);
+			exportedIds.insert(objectId);
+		}
+
+		offset += rowsRead;
+		if (rowsRead < count || offset >= sqlIteratorPtr->GetElementsCount()){
+			return true;
+		}
+	}
+}
+
 
 bool CCollectionExportControllerComp::FindCollection(const QByteArray& collectionId, CollectionInfo& collectionInfo) const
 {

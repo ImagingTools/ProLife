@@ -1,9 +1,6 @@
 #pragma once
 
 
-// Qt includes
-#include <QtCore/QJsonObject>
-
 // ACF includes
 #include <istd/IPolymorphic.h>
 #include <iprm/CParamsSet.h>
@@ -41,11 +38,6 @@ public:
 				const imtgql::CGqlRequest& gqlRequest,
 				const imtgql::CGqlParamObject& selectionParams,
 				iprm::CParamsSet& filterParams) const = 0;
-
-	/**
-		Get a document in the JSON form it is stored in the database.
-	*/
-	virtual bool GetDocumentJson(const QByteArray& objectId, QJsonObject& document) const = 0;
 };
 
 
