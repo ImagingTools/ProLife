@@ -413,7 +413,8 @@
                   "pm.test('AccountUpdate returns the same id', function () {",
                   "  pm.expect(id).to.eql(pm.environment.get('accountId'));",
                   "});",
-                  "pm.environment.set('accountName', 'ProLifeApi Account ' + pm.environment.get('randomInt') + ' Updated');"
+                  "pm.environment.set('accountName', 'ProLifeApi Account ' + pm.environment.get('randomInt') + ' Updated');",
+                  "pm.environment.set('accountExportCustomerId', 'CUST-' + pm.environment.get('randomInt'));"
                 ]
               }
             }
@@ -446,6 +447,83 @@
                   "});",
                   "pm.test('AccountsList returns an items array', function () {",
                   "  pm.expect(json.data.AccountsList.items).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ExportCollection CSV with the table selection",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query ExportCollection { ExportCollection(input: { collectionId: \"Accounts\", format: \"csv\", selectionParams: { parameters: [{ id: \"ComplexFilter\", typeId: \"ComplexFilter\", data: \"{\\\"textFilter\\\":{\\\"text\\\":\\\"{{accountExportCustomerId}}\\\",\\\"fieldIds\\\":[\\\"customerId\\\"]},\\\"sortingInfo\\\":[{\\\"fieldId\\\":\\\"customerId\\\",\\\"sortingOrder\\\":\\\"ASC\\\"}]}\" }] } }) { fileName mimeType data rowCount isTruncated } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test(\"The account export succeeds\", function () {",
+                  "  pm.expect(json.errors || []).to.have.length(0);",
+                  "  const result = json.data.ExportCollection;",
+                  "  pm.expect(result.fileName).to.match(/^Accounts_.*\\.csv$/);",
+                  "  pm.expect(result.mimeType).to.eql(\"text/csv\");",
+                  "  pm.expect(result.rowCount).to.eql(1);",
+                  "  pm.expect(result.isTruncated).to.eql(false);",
+                  "  const csv = Buffer.from(result.data, \"base64\").toString(\"utf8\");",
+                  "  const lines = csv.split(\"\\r\\n\");",
+                  "  pm.expect(lines[0]).to.eql(\"\\uFEFFCustomer-ID;Account Name;Email;Account Description\");",
+                  "  const values = lines[1].split(\";\");",
+                  "  pm.expect(values.slice(0, 2)).to.eql([pm.environment.get(\"accountExportCustomerId\"), pm.environment.get(\"accountName\")]);",
+                  "  pm.expect(csv).to.not.include(pm.environment.get(\"accountId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ExportCollection XLSX ignores pagination",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query ExportCollection { ExportCollection(input: { collectionId: \"Accounts\", format: \"xlsx\", columnIds: [\"name\", \"customerId\"], viewParams: { offset: 100, count: 1, filterModel: { textFilter: { text: \"{{accountExportCustomerId}}\", fieldIds: [\"customerId\"] } } } }) { fileName mimeType data rowCount isTruncated } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test(\"The account export succeeds\", function () {",
+                  "  pm.expect(json.errors || []).to.have.length(0);",
+                  "  const result = json.data.ExportCollection;",
+                  "  pm.expect(result.fileName).to.match(/^Accounts_.*\\.xlsx$/);",
+                  "  pm.expect(result.mimeType).to.eql(\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\");",
+                  "  pm.expect(result.rowCount).to.eql(1);",
+                  "  pm.expect(result.isTruncated).to.eql(false);",
+                  "  const file = Buffer.from(result.data, \"base64\");",
+                  "  pm.expect(file.subarray(0, 4).toString(\"hex\")).to.eql(\"504b0304\");",
+                  "  pm.expect(file.toString(\"latin1\")).to.include(\"xl/worksheets/sheet1.xml\");",
                   "});"
                 ]
               }
@@ -990,6 +1068,77 @@
     {
       "name": "03 Devices",
       "item": [
+        {
+          "name": "Device export uses one row per document",
+          "item": [
+            {
+              "name": "Get all visible device document IDs",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query DevicesList { DevicesList(input: { viewParams: { count: 0, offset: 0 } }) { items { id } } }",
+                    "variables": ""
+                  }
+                },
+                "url": "{{baseUrl}}/graphql"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "pm.test(\"The device list contains IDs\", function () {",
+                      "  pm.expect(json.errors || []).to.have.length(0);",
+                      "  const ids = json.data.DevicesList.items.map(item => item.id);",
+                      "  pm.expect(ids).to.not.be.empty;",
+                      "  pm.collectionVariables.set(\"deviceExportUniqueCount\", new Set(ids).size);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Export Devices as CSV",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "graphql",
+                  "graphql": {
+                    "query": "query ExportCollection { ExportCollection(input: { collectionId: \"Devices\", format: \"csv\" }) { fileName rowCount isTruncated } }",
+                    "variables": ""
+                  }
+                },
+                "url": "{{baseUrl}}/graphql"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "pm.test(\"The CSV has one row per visible device document\", function () {",
+                      "  pm.expect(json.errors || []).to.have.length(0);",
+                      "  const result = json.data.ExportCollection;",
+                      "  pm.expect(result.fileName).to.match(/^Devices_.*\\.csv$/);",
+                      "  pm.expect(result.isTruncated).to.eql(false);",
+                      "  pm.expect(result.rowCount).to.eql(Number(pm.collectionVariables.get(\"deviceExportUniqueCount\")));",
+                      "});",
+                      "pm.collectionVariables.unset(\"deviceExportUniqueCount\");"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
         {
           "name": "DeviceAdd",
           "request": {
@@ -39553,6 +39702,84 @@
               "mode": "graphql",
               "graphql": {
                 "query": "query AccountsList { AccountsList(input: { viewParams: { count: 500, offset: 0 } }) { items { id } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "x-authentication-token",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{csOBToken}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CS: B exports only the accounts it received under K2",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'sharingScope', value: 'Incoming' });",
+                  "pm.request.headers.upsert({ key: 'contractFilter', value: pm.environment.get('csK2') });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "  const json = pm.response.json();",
+                  "  const data = json.data || {};",
+                  "  const errors = json.errors || [];",
+                  "  function payload(name) { return data[name]; }",
+                  "  function refused(name) { const p = data[name]; return errors.length > 0 || !p || !!p.errorMessage || p.success === false || p.ok === false; }",
+                  "  function ok(name) { const p = data[name]; return errors.length === 0 && !!p && !p.errorMessage && p.success !== false && p.ok !== false; }",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const letters = { [env('csTA')]: 'A', [env('csTB')]: 'B', [env('csTC')]: 'C', [env('csTD')]: 'D' };",
+                  "  const contracts = { [env('csK1')]: 'K1', [env('csK2')]: 'K2', [env('csK3')]: 'K3', [env('csK4')]: 'K4', [env('csK5')]: 'K5' };",
+                  "  const accounts = { [env('csAccA1')]: 'A1', [env('csAccA2')]: 'A2', [env('csAccA3')]: 'A3', [env('csAccA4')]: 'A4', [env('csAccB1')]: 'B1' };",
+                  "  const contractOf = (id) => contracts[id] || id;",
+                  "  function pairs() { const result = {}; (((payload('GetDocumentShareTargets') || {}).contracts) || []).forEach((c) => (c.targets || []).forEach((t) => { result[(letters[t.tenantId] || t.tenantId) + '/' + contractOf(c.contractId)] = Object.assign({ contract: c }, t); })); return result; }",
+                  "  pm.test('Only A1 and A4 are exported', () => {",
+                  "    pm.expect(errors).to.have.length(0);",
+                  "    const result = payload('ExportCollection');",
+                  "    const csv = Buffer.from(result.data, 'base64').toString('utf8');",
+                  "    const exportedIds = csv.trimEnd().split('\\r\\n').slice(1).map((row) => row.split(';')[0]).sort();",
+                  "    pm.expect(result.rowCount).to.eql(2);",
+                  "    pm.expect(exportedIds).to.eql(['CS-A1-' + env('csRun'), 'CS-A4-' + env('csRun')]);",
+                  "  });",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query ExportCollection { ExportCollection(input: { collectionId: \"Accounts\", format: \"csv\", columnIds: [\"customerId\"] }) { data rowCount } }",
                 "variables": ""
               }
             },

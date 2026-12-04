@@ -2,6 +2,7 @@
 
 
 // ProLife includes
+#include <prolifegql/TCollectionExportProviderCompWrap.h>
 #include <prolifedata/IGroupFilterParamJoiner.h>
 #include <prolifedata/IOrderInfo.h>
 #include <GeneratedFiles/prolifesdl/SDL/1.0/CPP/Orders_fwd.h>
@@ -11,10 +12,10 @@ namespace prolifegql
 {
 
 
-class COrderCollectionControllerComp: public sdl::V1_0::prolife::COrderCollectionControllerCompBase
+class COrderCollectionControllerComp: public TCollectionExportProviderCompWrap<sdl::V1_0::prolife::COrderCollectionControllerCompBase>
 {
 public:
-	typedef sdl::V1_0::prolife::COrderCollectionControllerCompBase BaseClass;
+	typedef TCollectionExportProviderCompWrap<sdl::V1_0::prolife::COrderCollectionControllerCompBase> BaseClass;
 
 	I_BEGIN_COMPONENT(COrderCollectionControllerComp);
 		I_ASSIGN(m_orderInfoFactCompPtr, "OrderFactory", "Factory for order instance", true, "OrderFactory");
