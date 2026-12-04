@@ -49,7 +49,7 @@ Item {
 			}
 		}
 
-		exportInput.m_selectionParams = paramsSet
+		exportInput.m_selectionParams = paramsSet.hasParameters() ? paramsSet : null
 
 		Events.sendEvent("StartLoading")
 		exportRequest.send(exportInput)
@@ -60,35 +60,20 @@ Item {
 	}
 
 	function saveFile(fileName, base64Data){
-		_private.fileName = fileName
-		_private.base64Data = base64Data
-
 		if (Qt.platform.os === "web"){
-			// in the browser the file is downloaded under its name
 			fileIO.source = fileName
-			fileIO.write(Qt.atob(base64Data))
-			_private.clear()
+			fileIO.write(Functions.decodeBase64(base64Data))
 
 			return
 		}
 
+		fileDialogSave.base64Data = base64Data
 		fileDialogSave.currentFile = "file:///" + fileName
+		fileDialogSave.defaultSuffix = fileName.toLowerCase().endsWith(".csv") ? "csv" : "xlsx"
 		fileDialogSave.nameFilters = fileName.toLowerCase().endsWith(".csv") ?
 					[qsTr("CSV files (*.csv)"), qsTr("All files (*)")] :
 					[qsTr("Excel files (*.xlsx)"), qsTr("All files (*)")]
 		fileDialogSave.open()
-	}
-
-	QtObject {
-		id: _private
-
-		property string fileName: ""
-		property string base64Data: ""
-
-		function clear(){
-			fileName = ""
-			base64Data = ""
-		}
 	}
 
 	PopupMenuModel {
@@ -139,31 +124,28 @@ Item {
 
 		// the same headers as the list query of the table, so the same documents are exported
 		function getHeaders(){
-			let collectionView = controller.collectionView
-			let headers = (collectionView && collectionView.getHeaders) ? collectionView.getHeaders() : {}
-			if (collectionView && collectionView.sharingEnabled){
-				headers["sharingScope"] = collectionView.getSharingScope()
-			}
-
-			return headers
+			let dataController = controller.collectionView.dataController
+			return dataController ? dataController.getHeaders() : {}
 		}
 
 		sdlObjectComp: Component {
 			CollectionExportPayload {
+				id: payload
+
 				onFinished: {
 					Events.sendEvent("StopLoading")
 
-					if (m_data === ""){
+					if (payload.m_data === ""){
 						PopupManager.addErrorMessage(qsTr("The table could not be exported"), true)
 
 						return
 					}
 
-					if (m_isTruncated){
-						PopupManager.addWarningMessage(qsTr("Only the first %1 rows were exported").replace("%1", m_rowCount), true)
+					if (payload.m_isTruncated){
+						PopupManager.addWarningMessage(qsTr("Only the first %1 rows were exported").replace("%1", payload.m_rowCount), true)
 					}
 
-					controller.saveFile(m_fileName, m_data)
+					controller.saveFile(payload.m_fileName, payload.m_data)
 				}
 			}
 		}
@@ -174,10 +156,14 @@ Item {
 		}
 	}
 
-	property FileIO fileIO: FileIO {}
+	FileIO {
+		id: fileIO
+	}
 
 	QLP.FileDialog {
 		id: fileDialogSave
+
+		property string base64Data: ""
 
 		title: qsTr("Save the exported table")
 		fileMode: QLP.FileDialog.SaveFile
@@ -187,15 +173,19 @@ Item {
 			filePath = filePath.replace(/^file:\/{2,3}/, Qt.platform.os === "windows" ? "" : "/")
 			filePath = decodeURIComponent(filePath)
 
-			controller.fileIO.source = filePath
-			controller.fileIO.write(Qt.atob(_private.base64Data))
-			_private.clear()
-
-			PopupManager.addSuccessMessage(qsTr("The table was exported"), true)
+			fileIO.source = filePath
+			let written = fileIO.write(Functions.decodeBase64(fileDialogSave.base64Data))
+			fileDialogSave.base64Data = ""
+			if (written){
+				PopupManager.addSuccessMessage(qsTr("The table was exported"), true)
+			}
+			else {
+				PopupManager.addErrorMessage(qsTr("The export file could not be saved"), true)
+			}
 		}
 
 		onRejected: {
-			_private.clear()
+			fileDialogSave.base64Data = ""
 		}
 	}
 }

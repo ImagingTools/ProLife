@@ -405,7 +405,7 @@
                                     </Data>
                                 </AttributeInfo>
                                 <AttributeInfo Id="IconPath" Type="String" ExportId="">
-                                    <Data IsEnabled="true" Value="Icons/Download"/>
+                                    <Data IsEnabled="true" Value="Icons/Export"/>
                                 </AttributeInfo>
                                 <AttributeInfo Id="IsEnabled" Type="Boolean" ExportId="">
                                     <Data IsEnabled="true" Value="true"/>
@@ -630,6 +630,7 @@
         <Interface InterfaceId="istd::IPolymorphic" ComponentId="Demultiplexer"/>
     </ExportedInterfaces>
     <ExportedComponents>
+        <Component ExportedId="GroupFilterParamJoiner" ComponentId="GroupFilterParamJoiner"/>
         <Component ExportedId="CollectionController" ComponentId="OrderCollectionController"/>
         <Component ExportedId="OperationContextController" ComponentId="OperationContextController"/>
         <Component ExportedId="OrderChangeGenerator" ComponentId="OrderChangeGenerator"/>

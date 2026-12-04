@@ -5,6 +5,7 @@
 #include <QtCore/QJsonDocument>
 
 // ACF includes
+#include <icomp/CComponentBase.h>
 #include <iser/ISerializable.h>
 #include <iser/CJsonMemWriteArchive.h>
 
@@ -29,7 +30,7 @@ class TCollectionExportProviderCompWrap:
 public:
 	typedef Base BaseClass;
 
-	I_BEGIN_COMPONENT(TCollectionExportProviderCompWrap);
+	I_BEGIN_BASE_COMPONENT(TCollectionExportProviderCompWrap);
 		I_REGISTER_INTERFACE(ICollectionExportProvider);
 	I_END_COMPONENT;
 
@@ -90,7 +91,7 @@ bool TCollectionExportProviderCompWrap<Base>::GetDocumentJson(const QByteArray& 
 		return false;
 	}
 
-	// the JSON archive with the version info of the collection is the format of the "Document" column of the database
+	// Serialize the document fields with the collection's version info.
 	iser::CJsonMemWriteArchive archive(this->m_versionInfoCompPtr.IsValid() ? this->m_versionInfoCompPtr.GetPtr() : nullptr, false);
 	if (!serializablePtr->Serialize(archive)){
 		return false;

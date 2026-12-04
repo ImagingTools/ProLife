@@ -6,10 +6,14 @@
 #include <QtCore/QDateTime>
 #include <QtCore/QJsonObject>
 
+// ACF includes
+#include <ilog/CMessageContainer.h>
+
 // ImtCore includes
 #include <imtauth/CUserInfo.h>
 #include <imtauth/IUserRecentAction.h>
 #include <imtgql/IGqlContext.h>
+#include <imtservergql/imtservergql.h>
 
 
 namespace prolifegql
@@ -90,7 +94,15 @@ sdl::V1_0::prolife::CCollectionExportPayload CCollectionExportControllerComp::On
 	const int maxRowCount = qMax(1, *m_maxRowCountAttrPtr);
 
 	// one more than allowed, to know that the export was cut
-	imtbase::ICollectionInfo::Ids objectIds = collectionPtr->GetElementIds(0, maxRowCount + 1, &filterParams);
+	ilog::CMessageContainer readLog;
+	imtbase::ICollectionInfo::Ids objectIds = collectionPtr->GetElementIds(0, maxRowCount + 1, &filterParams, &readLog);
+	if (readLog.GetWorstCategory() >= istd::IInformationProvider::IC_ERROR){
+		errorMessage = QString("Unable to export the collection '%1'. Error: The document selection could not be read").arg(qPrintable(collectionId));
+		SendErrorMessage(0, errorMessage, "CCollectionExportControllerComp");
+
+		return retVal;
+	}
+
 	const bool isTruncated = objectIds.count() > maxRowCount;
 	if (isTruncated){
 		objectIds = objectIds.mid(0, maxRowCount);
@@ -100,9 +112,10 @@ sdl::V1_0::prolife::CCollectionExportPayload CCollectionExportControllerComp::On
 	for (const QByteArray& objectId : std::as_const(objectIds)){
 		QJsonObject document;
 		if (!collectionInfo.providerPtr->GetDocumentJson(objectId, document)){
-			SendWarningMessage(0, QString("Document '%1' of the collection '%2' could not be read and is left out of the export").arg(qPrintable(objectId), qPrintable(collectionId)), "CCollectionExportControllerComp");
+			errorMessage = QString("Unable to export the collection '%1'. Error: A selected document could not be read").arg(qPrintable(collectionId));
+			SendErrorMessage(0, errorMessage, "CCollectionExportControllerComp");
 
-			continue;
+			return retVal;
 		}
 
 		exporter.AddDocument(objectId, document);
@@ -187,10 +200,7 @@ bool CCollectionExportControllerComp::CheckViewPermission(const ::imtgql::CGqlRe
 		return false;
 	}
 
-	QByteArrayList permissions;
-	permissions << collectionInfo.viewPermissionId;
-
-	return m_permissionCheckerCompPtr->CheckPermission(userInfoPtr->GetPermissions(), permissions);
+	return imtservergql::CheckPermissions(gqlRequest, m_permissionCheckerCompPtr.GetPtr(), {collectionInfo.viewPermissionId});
 }
 
 
