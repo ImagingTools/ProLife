@@ -2,6 +2,7 @@
 
 
 // ProLife includes
+#include <prolifegql/TCollectionExportProviderCompWrap.h>
 #include <prolifedata/IHardwareComponentInfo.h>
 #include <GeneratedFiles/prolifesdl/SDL/1.0/CPP/HardwareComponents.h>
 
@@ -13,10 +14,10 @@ namespace prolifegql
 /**
 	GraphQL access to the catalog of hardware components (list, get, add, update).
 */
-class CHardwareComponentCollectionControllerComp: public sdl::V1_0::prolife::CHardwareComponentCollectionControllerCompBase
+class CHardwareComponentCollectionControllerComp: public TCollectionExportProviderCompWrap<sdl::V1_0::prolife::CHardwareComponentCollectionControllerCompBase>
 {
 public:
-	typedef sdl::V1_0::prolife::CHardwareComponentCollectionControllerCompBase BaseClass;
+	typedef TCollectionExportProviderCompWrap<sdl::V1_0::prolife::CHardwareComponentCollectionControllerCompBase> BaseClass;
 
 	I_BEGIN_COMPONENT(CHardwareComponentCollectionControllerComp);
 		I_ASSIGN(m_componentInfoFactCompPtr, "HardwareComponentFactory", "Factory of new hardware components", true, "HardwareComponentFactory");

@@ -33,6 +33,7 @@
                 <Element ComponentName="CommandsController" X="600" Y="125" Note=""/>
                 <Element ComponentName="Revision" X="925" Y="300" Note=""/>
                 <Element ComponentName="StandardCollectionCommands" X="225" Y="300" Note=""/>
+                <Element ComponentName="ExportTable" X="600" Y="300" Note=""/>
             </PositionMap>
             <EmbeddedRegistries/>
         </EmbededRegistry>

@@ -2,6 +2,7 @@
 
 
 // ProLife includes
+#include <prolifegql/TCollectionExportProviderCompWrap.h>
 #include <prolifedata/IHardwareConfigurationInfo.h>
 #include <GeneratedFiles/prolifesdl/SDL/1.0/CPP/HardwareConfigurations.h>
 
@@ -13,10 +14,10 @@ namespace prolifegql
 /**
 	GraphQL access to the configurations of the hardware models (list, get, add, update).
 */
-class CHardwareConfigurationCollectionControllerComp: public sdl::V1_0::prolife::CHardwareConfigurationCollectionControllerCompBase
+class CHardwareConfigurationCollectionControllerComp: public TCollectionExportProviderCompWrap<sdl::V1_0::prolife::CHardwareConfigurationCollectionControllerCompBase>
 {
 public:
-	typedef sdl::V1_0::prolife::CHardwareConfigurationCollectionControllerCompBase BaseClass;
+	typedef TCollectionExportProviderCompWrap<sdl::V1_0::prolife::CHardwareConfigurationCollectionControllerCompBase> BaseClass;
 
 	I_BEGIN_COMPONENT(CHardwareConfigurationCollectionControllerComp);
 		I_ASSIGN(m_configurationInfoFactCompPtr, "HardwareConfigurationFactory", "Factory of new hardware configurations", true, "HardwareConfigurationFactory");
