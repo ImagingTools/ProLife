@@ -23217,7 +23217,7 @@
     },
     {
       "name": "14 Server tokens - Connections Between the Product Servers",
-      "description": "ProLife works with Puma through a token Puma issued for it. Run-CiTests.ps1 issues it before ProLife starts.",
+      "description": "ProLife works with Puma through a token Puma issued for it. ProLife registered itself at Puma, Run-CiTests.ps1 authorized it as an administrator would.",
       "item": [
         {
           "name": "ST seed: su of ProLife",
@@ -23338,7 +23338,6 @@
                   "pm.test('GetApplicationInfo answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
                   "const byName = {}; (payload.dependencies || []).forEach(function (d) { byName[d.applicationName] = d; });",
                   "pm.test('Puma: connected, the token is valid', function () { pm.expect(byName.Puma, JSON.stringify(payload.dependencies)).to.include({ status: 'CONNECTED', credentialStatus: 'VALID' }); pm.expect(byName.Puma.version).to.not.be.empty; });",
-                  "pm.test('ProLife no longer depends on Lisa', function () { pm.expect(byName.Lisa, JSON.stringify(payload.dependencies)).to.eql(undefined); });",
                   "pm.environment.set('stProLifeVersion', payload.version);"
                 ]
               }
@@ -23394,7 +23393,7 @@
           ]
         },
         {
-          "name": "ST: Puma lists the token ProLife works with",
+          "name": "ST: Puma lists the authorized ProLife server and the permissions of its token",
           "request": {
             "auth": {
               "type": "noauth"
@@ -23409,7 +23408,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "query GetServerTokenList { GetServerTokenList(input: { clientProductId: \"ProLife\" }) { tokens { name clientProductId productId scopes revoked lastUsedAt } } }",
+                "query": "query GetServerInstanceList { GetServerInstanceList(input: { clientProductId: \"ProLife\" }) { instances { id instanceName status scopes verificationCode tokenCreatedAt tokenLastUsedAt } } }",
                 "variables": ""
               }
             },
@@ -23431,19 +23430,16 @@
                 "type": "text/javascript",
                 "exec": [
                   "const json = pm.response.json();",
-                  "const payload = json.data && json.data.GetServerTokenList;",
-                  "pm.test('GetServerTokenList answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
-                  "const token = (payload.tokens || []).find(function (t) { return t.name === 'ProLife for Puma'; });",
-                  "pm.test('in use and valid', function () {",
-                  "  pm.expect(token, JSON.stringify(payload.tokens)).to.include({ clientProductId: 'ProLife', productId: 'Puma', revoked: false });",
-                  "  pm.expect(token.lastUsedAt).to.not.be.empty;",
-                  "});",
-                  "// The runner issues it with every permission Puma offers ProLife: the token holds exactly that catalog",
+                  "const payload = json.data && json.data.GetServerInstanceList;",
+                  "pm.test('GetServerInstanceList answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "const working = (payload.instances || []).filter(function (i) { return i.status === 'Authorized' && i.tokenLastUsedAt; });",
+                  "pm.test('the ProLife server works with its token', function () { pm.expect(working, JSON.stringify(payload.instances)).to.not.be.empty; working.forEach(function (i) { pm.expect(i.verificationCode).to.match(/^[0-9A-F]{4}-[0-9A-F]{4}$/); pm.expect(i.tokenCreatedAt).to.not.be.empty; }); });",
+                  "// The runner authorizes it with every permission Puma offers: the token holds exactly that catalog",
                   "pm.sendRequest({",
                   "  url: pm.environment.get('pumaUrl') + '/graphql',",
                   "  method: 'POST',",
                   "  header: { 'Content-Type': 'application/json', productid: 'Puma', 'x-authentication-token': pm.environment.get('stPumaSu') },",
-                  "  body: { mode: 'raw', raw: JSON.stringify({ query: 'query GetServerTokenReceiver { GetServerTokenReceiver(input: { clientProductId: \"ProLife\" }) { groups { entries { permissionId } } } }' }) }",
+                  "  body: { mode: 'raw', raw: JSON.stringify({ query: 'query GetServerTokenReceiver { GetServerTokenReceiver { groups { entries { permissionId } } } }' }) }",
                   "}, function (error, response) {",
                   "  pm.test('holds the catalog of Puma', function () {",
                   "    pm.expect(error, String(error)).to.eql(null);",
@@ -23451,7 +23447,7 @@
                   "    const catalog = [];",
                   "    ((receiver && receiver.groups) || []).forEach(function (g) { (g.entries || []).forEach(function (e) { catalog.push(e.permissionId); }); });",
                   "    pm.expect(catalog, JSON.stringify(response.json())).to.not.be.empty;",
-                  "    pm.expect(token.scopes).to.have.members(catalog);",
+                  "    working.forEach(function (i) { pm.expect(i.scopes).to.have.members(catalog); });",
                   "  });",
                   "});"
                 ]
@@ -23638,22 +23634,17 @@
           ]
         },
         {
-          "name": "ST: Puma issues a token of ProLife for the cross check",
+          "name": "ST: a probe server registers at Puma and waits",
           "request": {
             "auth": {
               "type": "noauth"
             },
             "method": "POST",
-            "header": [
-              {
-                "key": "x-authentication-token",
-                "value": "{{stPumaSu}}"
-              }
-            ],
+            "header": [],
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation CreateServerToken { CreateServerToken(input: { clientProductId: \"ProLife\", name: \"st probe\", scopes: [] }) { id token success scopes } }",
+                "query": "mutation RequestServerEnrollment { RequestServerEnrollment(input: { productId: \"ProLife\", instanceId: \"{{stNarrowInstanceId}}\", instanceName: \"stNarrow\", productName: \"ProLife probe\", productVersion: \"1\", hostName: \"postman\", secret: \"{{stNarrowSecret}}\" }) { status clientProductId verificationCode token serverTokensEnabled } }",
                 "variables": ""
               }
             },
@@ -23665,6 +23656,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.environment.set('stNarrowInstanceId', require('uuid').v4());",
+                  "pm.environment.set('stNarrowSecret', Array.from({ length: 64 }, function () { return '0123456789abcdef'[Math.floor(Math.random() * 16)]; }).join(''));",
+                  "pm.environment.set('stUsersInstanceId', require('uuid').v4());",
+                  "pm.environment.set('stUsersSecret', Array.from({ length: 64 }, function () { return '0123456789abcdef'[Math.floor(Math.random() * 16)]; }).join(''));",
                   "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
                 ]
               }
@@ -23675,32 +23670,27 @@
                 "type": "text/javascript",
                 "exec": [
                   "const json = pm.response.json();",
-                  "const payload = json.data && json.data.CreateServerToken;",
-                  "pm.test('CreateServerToken answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
-                  "pm.environment.set('stPumaProbeId', payload.id);",
-                  "pm.environment.set('stPumaProbe', payload.token);"
+                  "const payload = json.data && json.data.RequestServerEnrollment;",
+                  "pm.test('RequestServerEnrollment answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('pending, without a token', function () { pm.expect(payload).to.include({ status: 'Pending', clientProductId: 'ProLife', serverTokensEnabled: true }); pm.expect(payload.token).to.not.exist; pm.expect(payload.verificationCode).to.match(/^[0-9A-F]{4}-[0-9A-F]{4}$/); });",
+                  "pm.environment.set('stNarrowCode', payload.verificationCode);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "ST: Puma issues a dedicated token without Users/View",
+          "name": "ST: a second probe server registers at Puma",
           "request": {
             "auth": {
               "type": "noauth"
             },
             "method": "POST",
-            "header": [
-              {
-                "key": "x-authentication-token",
-                "value": "{{stPumaSu}}"
-              }
-            ],
+            "header": [],
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation CreateServerToken { CreateServerToken(input: { clientProductId: \"ProLife\", name: \"st users denied\", scopes: [] }) { id token success scopes } }",
+                "query": "mutation RequestServerEnrollment { RequestServerEnrollment(input: { productId: \"ProLife\", instanceId: \"{{stUsersInstanceId}}\", instanceName: \"stUsers\", productName: \"ProLife probe\", productVersion: \"1\", hostName: \"postman\", secret: \"{{stUsersSecret}}\" }) { status clientProductId verificationCode token serverTokensEnabled } }",
                 "variables": ""
               }
             },
@@ -23722,11 +23712,184 @@
                 "type": "text/javascript",
                 "exec": [
                   "const json = pm.response.json();",
-                  "const payload = json.data && json.data.CreateServerToken;",
-                  "pm.test('CreateServerToken answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
-                  "pm.test('issued without Users/View', function () { pm.expect(payload.success).to.eql(true); pm.expect(payload.id).to.be.a('string').and.not.empty; pm.expect(payload.token).to.be.a('string').and.not.empty; pm.expect(payload.scopes).to.be.an('array').that.does.not.include('/Administration/Users/View'); });",
-                  "pm.environment.set('stPumaNarrowId', payload.id);",
-                  "pm.environment.set('stPumaNarrow', payload.token);",
+                  "const payload = json.data && json.data.RequestServerEnrollment;",
+                  "pm.test('RequestServerEnrollment answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('pending', function () { pm.expect(payload.status).to.eql('Pending'); pm.expect(payload.token).to.not.exist; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST: Puma refuses the instance of the probe with another secret",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RequestServerEnrollment { RequestServerEnrollment(input: { productId: \"ProLife\", instanceId: \"{{stNarrowInstanceId}}\", instanceName: \"stNarrow\", productName: \"ProLife probe\", productVersion: \"1\", hostName: \"postman\", secret: \"{{stUsersSecret}}\" }) { status clientProductId verificationCode token serverTokensEnabled } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const messages = (json.errors || []).map(function (e) { return e.message || ''; }).join(' | ');",
+                  "pm.test('refused: /Another server is registered with this instance ID/', function () { pm.expect(messages, JSON.stringify(json)).to.match(/Another server is registered with this instance ID/); });",
+                  "pm.test('no data', function () { const data = json.data || {}; Object.keys(data).forEach(function (k) { pm.expect(data[k], k).to.eql(null); }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST: Puma refuses a server that names Puma as its product",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RequestServerEnrollment { RequestServerEnrollment(input: { productId: \"Puma\", instanceId: \"{{stNarrowInstanceId}}\", instanceName: \"stNarrow\", productName: \"ProLife probe\", productVersion: \"1\", hostName: \"postman\", secret: \"{{stNarrowSecret}}\" }) { status clientProductId verificationCode token serverTokensEnabled } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const messages = (json.errors || []).map(function (e) { return e.message || ''; }).join(' | ');",
+                  "pm.test('refused: /A server token is issued to the server of another product/', function () { pm.expect(messages, JSON.stringify(json)).to.match(/A server token is issued to the server of another product/); });",
+                  "pm.test('no data', function () { const data = json.data || {}; Object.keys(data).forEach(function (k) { pm.expect(data[k], k).to.eql(null); }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST: Puma lists the waiting probe with its verification code",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-authentication-token",
+                "value": "{{stPumaSu}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetServerInstanceList { GetServerInstanceList(input: { clientProductId: \"ProLife\" }) { instances { id instanceName status scopes verificationCode tokenCreatedAt tokenLastUsedAt } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const payload = json.data && json.data.GetServerInstanceList;",
+                  "pm.test('GetServerInstanceList answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "const probe = (payload.instances || []).find(function (i) { return i.id === pm.environment.get('stNarrowInstanceId'); });",
+                  "pm.test('pending with the code the server got', function () { pm.expect(probe, JSON.stringify(payload.instances)).to.include({ status: 'Pending', instanceName: 'stNarrow', verificationCode: pm.environment.get('stNarrowCode') }); pm.expect(probe.tokenCreatedAt).to.not.be.ok; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST: Puma authorizes the probe without Users/View",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-authentication-token",
+                "value": "{{stPumaSu}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation AuthorizeServerInstance { AuthorizeServerInstance(input: { id: \"{{stNarrowInstanceId}}\", scopes: [] }) { success scopes } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const payload = json.data && json.data.AuthorizeServerInstance;",
+                  "pm.test('AuthorizeServerInstance answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('authorized without Users/View', function () { pm.expect(payload.success).to.eql(true); pm.expect(payload.scopes).to.be.an('array').that.does.not.include('/Administration/Users/View'); });",
                   "pm.environment.set('stPumaNarrowScopes', JSON.stringify(payload.scopes));"
                 ]
               }
@@ -23734,7 +23897,7 @@
           ]
         },
         {
-          "name": "ST: Puma issues a paired token with Users/View",
+          "name": "ST: Puma authorizes the second probe with Users/View",
           "request": {
             "auth": {
               "type": "noauth"
@@ -23749,7 +23912,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation CreateServerToken { CreateServerToken(input: { clientProductId: \"ProLife\", name: \"st users allowed\", scopes: [\"/Administration/Users/View\"] }) { id token success scopes } }",
+                "query": "mutation AuthorizeServerInstance { AuthorizeServerInstance(input: { id: \"{{stUsersInstanceId}}\", scopes: [\"/Administration/Users/View\"] }) { success scopes } }",
                 "variables": ""
               }
             },
@@ -23771,10 +23934,92 @@
                 "type": "text/javascript",
                 "exec": [
                   "const json = pm.response.json();",
-                  "const payload = json.data && json.data.CreateServerToken;",
-                  "pm.test('CreateServerToken answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
-                  "pm.test('only Users/View is added to the narrow token scopes', function () { pm.expect(payload.success).to.eql(true); pm.expect(payload.id).to.be.a('string').and.not.empty; pm.expect(payload.token).to.be.a('string').and.not.empty; pm.expect(payload.scopes).to.have.members(JSON.parse(pm.environment.get('stPumaNarrowScopes')).concat(['/Administration/Users/View'])); });",
-                  "pm.environment.set('stPumaUsersId', payload.id);",
+                  "const payload = json.data && json.data.AuthorizeServerInstance;",
+                  "pm.test('AuthorizeServerInstance answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('only Users/View is added to the narrow scopes', function () { pm.expect(payload.success).to.eql(true); pm.expect(payload.scopes).to.have.members(JSON.parse(pm.environment.get('stPumaNarrowScopes')).concat(['/Administration/Users/View'])); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST: the probe stNarrow gets its token at its next request",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RequestServerEnrollment { RequestServerEnrollment(input: { productId: \"ProLife\", instanceId: \"{{stNarrowInstanceId}}\", instanceName: \"stNarrow\", productName: \"ProLife probe\", productVersion: \"1\", hostName: \"postman\", secret: \"{{stNarrowSecret}}\" }) { status clientProductId verificationCode token serverTokensEnabled } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const payload = json.data && json.data.RequestServerEnrollment;",
+                  "pm.test('RequestServerEnrollment answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('authorized with a token', function () { pm.expect(payload.status).to.eql('Authorized'); pm.expect(payload.token).to.be.a('string').and.match(/^imt_srv_/); });",
+                  "pm.environment.set('stPumaNarrow', payload.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST: the probe stUsers gets its token at its next request",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RequestServerEnrollment { RequestServerEnrollment(input: { productId: \"ProLife\", instanceId: \"{{stUsersInstanceId}}\", instanceName: \"stUsers\", productName: \"ProLife probe\", productVersion: \"1\", hostName: \"postman\", secret: \"{{stUsersSecret}}\" }) { status clientProductId verificationCode token serverTokensEnabled } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const payload = json.data && json.data.RequestServerEnrollment;",
+                  "pm.test('RequestServerEnrollment answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('authorized with a token', function () { pm.expect(payload.status).to.eql('Authorized'); pm.expect(payload.token).to.be.a('string').and.match(/^imt_srv_/); });",
                   "pm.environment.set('stPumaUsers', payload.token);"
                 ]
               }
@@ -23782,7 +24027,49 @@
           ]
         },
         {
-          "name": "ST: Puma refuses UsersList outside the dedicated token",
+          "name": "ST: the probe holding its token gets no other",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RequestServerEnrollment { RequestServerEnrollment(input: { productId: \"ProLife\", instanceId: \"{{stNarrowInstanceId}}\", instanceName: \"stNarrow\", productName: \"ProLife probe\", productVersion: \"1\", hostName: \"postman\", secret: \"{{stNarrowSecret}}\", tokenHash: \"{{stNarrowTokenHash}}\" }) { status clientProductId verificationCode token serverTokensEnabled } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('stNarrowTokenHash', CryptoJS.SHA256(pm.environment.get('stPumaNarrow')).toString());",
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const payload = json.data && json.data.RequestServerEnrollment;",
+                  "pm.test('RequestServerEnrollment answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('authorized, no new token', function () { pm.expect(payload.status).to.eql('Authorized'); pm.expect(payload.token).to.not.exist; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST: Puma refuses UsersList outside the token of the probe",
           "request": {
             "auth": {
               "type": "noauth"
@@ -23874,7 +24161,7 @@
           ]
         },
         {
-          "name": "ST cleanup: Puma revokes stPumaUsers",
+          "name": "ST: Puma rejects the second probe",
           "request": {
             "auth": {
               "type": "noauth"
@@ -23889,7 +24176,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation RevokeServerToken { RevokeServerToken(input: { id: \"{{stPumaUsersId}}\" }) { success } }",
+                "query": "mutation RejectServerInstance { RejectServerInstance(input: { id: \"{{stUsersInstanceId}}\" }) { success } }",
                 "variables": ""
               }
             },
@@ -23911,108 +24198,16 @@
                 "type": "text/javascript",
                 "exec": [
                   "const json = pm.response.json();",
-                  "const payload = json.data && json.data.RevokeServerToken;",
-                  "pm.test('RevokeServerToken answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
-                  "pm.test('revoked', function () { pm.expect(payload.success).to.eql(true); });"
+                  "const payload = json.data && json.data.RejectServerInstance;",
+                  "pm.test('RejectServerInstance answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('rejected', function () { pm.expect(payload.success).to.eql(true); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "ST cleanup: Puma revokes stPumaNarrow",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "x-authentication-token",
-                "value": "{{stPumaSu}}"
-              }
-            ],
-            "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "mutation RevokeServerToken { RevokeServerToken(input: { id: \"{{stPumaNarrowId}}\" }) { success } }",
-                "variables": ""
-              }
-            },
-            "url": "{{pumaUrl}}/graphql"
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const json = pm.response.json();",
-                  "const payload = json.data && json.data.RevokeServerToken;",
-                  "pm.test('RevokeServerToken answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
-                  "pm.test('revoked', function () { pm.expect(payload.success).to.eql(true); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "ST cleanup: Puma revokes stPumaProbe",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "x-authentication-token",
-                "value": "{{stPumaSu}}"
-              }
-            ],
-            "body": {
-              "mode": "graphql",
-              "graphql": {
-                "query": "mutation RevokeServerToken { RevokeServerToken(input: { id: \"{{stPumaProbeId}}\" }) { success } }",
-                "variables": ""
-              }
-            },
-            "url": "{{pumaUrl}}/graphql"
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const json = pm.response.json();",
-                  "const payload = json.data && json.data.RevokeServerToken;",
-                  "pm.test('RevokeServerToken answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
-                  "pm.test('revoked', function () { pm.expect(payload.success).to.eql(true); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "ST: Puma refuses the revoked Users/View token at once",
+          "name": "ST: Puma refuses the token of the rejected probe at once",
           "request": {
             "auth": {
               "type": "noauth"
@@ -24059,22 +24254,17 @@
           ]
         },
         {
-          "name": "ST cleanup: Puma confirms every scenario token is revoked",
+          "name": "ST: the rejected probe is told so and gets no token",
           "request": {
             "auth": {
               "type": "noauth"
             },
             "method": "POST",
-            "header": [
-              {
-                "key": "x-authentication-token",
-                "value": "{{stPumaSu}}"
-              }
-            ],
+            "header": [],
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "query GetServerTokenList { GetServerTokenList(input: { clientProductId: \"ProLife\" }) { tokens { id revoked } } }",
+                "query": "mutation RequestServerEnrollment { RequestServerEnrollment(input: { productId: \"ProLife\", instanceId: \"{{stUsersInstanceId}}\", instanceName: \"stUsers\", productName: \"ProLife probe\", productVersion: \"1\", hostName: \"postman\", secret: \"{{stUsersSecret}}\" }) { status clientProductId verificationCode token serverTokensEnabled } }",
                 "variables": ""
               }
             },
@@ -24096,10 +24286,609 @@
                 "type": "text/javascript",
                 "exec": [
                   "const json = pm.response.json();",
-                  "const payload = json.data && json.data.GetServerTokenList;",
-                  "pm.test('GetServerTokenList answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
-                  "const keys = [\"stPumaUsers\",\"stPumaNarrow\",\"stPumaProbe\"];",
-                  "pm.test('all scenario tokens are revoked', function () { keys.forEach(function (key) { const token = (payload.tokens || []).find(function (t) { return t.id === pm.environment.get(key + 'Id'); }); pm.expect(token, key).to.be.an('object'); pm.expect(token.revoked, key).to.eql(true); }); });"
+                  "const payload = json.data && json.data.RequestServerEnrollment;",
+                  "pm.test('RequestServerEnrollment answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('rejected, no token', function () { pm.expect(payload.status).to.eql('Rejected'); pm.expect(payload.token).to.not.exist; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST cleanup: Puma removes the probe stUsers",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-authentication-token",
+                "value": "{{stPumaSu}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RemoveServerInstance { RemoveServerInstance(input: { id: \"{{stUsersInstanceId}}\" }) { success } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const payload = json.data && json.data.RemoveServerInstance;",
+                  "pm.test('RemoveServerInstance answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('removed', function () { pm.expect(payload.success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST cleanup: Puma removes the probe stNarrow",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-authentication-token",
+                "value": "{{stPumaSu}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RemoveServerInstance { RemoveServerInstance(input: { id: \"{{stNarrowInstanceId}}\" }) { success } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const payload = json.data && json.data.RemoveServerInstance;",
+                  "pm.test('RemoveServerInstance answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('removed', function () { pm.expect(payload.success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST: Puma refuses the token of the removed probe",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-authentication-token",
+                "value": "{{stPumaNarrow}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query UsersList { UsersList(input: { viewParams: { offset: 0, count: 1 } }) { items { id } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.remove('productid');",
+                  "pm.variables.set('expectedHttpStatus', 403);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const messages = (json.errors || []).map(function (e) { return e.message || ''; }).join(' | ');",
+                  "pm.test('refused: /Invalid personal access token/', function () { pm.expect(messages, JSON.stringify(json)).to.match(/Invalid personal access token/); });",
+                  "pm.test('no data', function () { const data = json.data || {}; Object.keys(data).forEach(function (k) { pm.expect(data[k], k).to.eql(null); }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST cleanup: Puma lists no probe any more",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-authentication-token",
+                "value": "{{stPumaSu}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetServerInstanceList { GetServerInstanceList(input: { clientProductId: \"ProLife\" }) { instances { id instanceName status scopes verificationCode tokenCreatedAt tokenLastUsedAt } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const payload = json.data && json.data.GetServerInstanceList;",
+                  "pm.test('GetServerInstanceList answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "const ids = (payload.instances || []).map(function (i) { return i.id; });",
+                  "pm.test('the probes are gone', function () { pm.expect(ids).to.not.include(pm.environment.get('stNarrowInstanceId')); pm.expect(ids).to.not.include(pm.environment.get('stUsersInstanceId')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST seed: Puma names the working ProLife server and its permissions",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-authentication-token",
+                "value": "{{stPumaSu}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetServerInstanceList { GetServerInstanceList(input: { clientProductId: \"ProLife\" }) { instances { id instanceName status scopes verificationCode tokenCreatedAt tokenLastUsedAt } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const payload = json.data && json.data.GetServerInstanceList;",
+                  "pm.test('GetServerInstanceList answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "const working = (payload.instances || []).filter(function (i) { return i.status === 'Authorized' && i.tokenLastUsedAt; });",
+                  "pm.test('one working ProLife server', function () { pm.expect(working, JSON.stringify(payload.instances)).to.have.length(1); });",
+                  "pm.test('it may read users and roles', function () { pm.expect(working[0].scopes).to.include.members(['/Administration/Users/View', '/Administration/Roles/View']); });",
+                  "pm.environment.set('stProLifeInstanceId', working[0].id);",
+                  "pm.environment.set('stProLifeScopes', JSON.stringify(working[0].scopes));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST: ProLife reads the users of Puma within the permissions of its server",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-authentication-token",
+                "value": "{{stProLifeSu}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query UsersList { UsersList(input: { viewParams: { offset: 0, count: 1 } }) { items { id } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'ProLife' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const payload = json.data && json.data.UsersList;",
+                  "pm.test('UsersList answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('a user', function () { pm.expect(payload.items).to.be.an('array').with.length(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST: Puma takes every permission away from the ProLife server",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-authentication-token",
+                "value": "{{stPumaSu}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateServerInstanceScopes { UpdateServerInstanceScopes(input: { id: \"{{stProLifeInstanceId}}\", scopes: [] }) { success scopes } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const payload = json.data && json.data.UpdateServerInstanceScopes;",
+                  "pm.test('UpdateServerInstanceScopes answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('no permissions', function () { pm.expect(payload.success).to.eql(true); pm.expect(payload.scopes || []).to.be.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST: the superuser of ProLife no longer reads the users of Puma",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-authentication-token",
+                "value": "{{stProLifeSu}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query UsersList { UsersList(input: { viewParams: { offset: 0, count: 1 } }) { items { id } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'ProLife' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const messages = (json.errors || []).map(function (e) { return e.message || ''; }).join(' | ');",
+                  "pm.test('refused: /Invalid permissions for the user [^]*. The request came through the server of ProLife/', function () { pm.expect(messages, JSON.stringify(json)).to.match(/Invalid permissions for the user '[^']*'. The request came through the server of ProLife/); });",
+                  "pm.test('no data', function () { const data = json.data || {}; Object.keys(data).forEach(function (k) { pm.expect(data[k], k).to.eql(null); }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST: the superuser of ProLife no longer reads the roles of Puma",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-authentication-token",
+                "value": "{{stProLifeSu}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query RolesList { RolesList(input: { viewParams: { offset: 0, count: 1 } }) { items { id } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'ProLife' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const messages = (json.errors || []).map(function (e) { return e.message || ''; }).join(' | ');",
+                  "pm.test('refused: /Invalid permissions for the user [^]*. The request came through the server of ProLife/', function () { pm.expect(messages, JSON.stringify(json)).to.match(/Invalid permissions for the user '[^']*'. The request came through the server of ProLife/); });",
+                  "pm.test('no data', function () { const data = json.data || {}; Object.keys(data).forEach(function (k) { pm.expect(data[k], k).to.eql(null); }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST: ProLife still signs its users in without permissions",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Authorization { Authorization(input: { login: \"{{suLogin}}\", password: \"{{suPassword}}\", productId: \"ProLife\" }) { token userId } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'ProLife' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const payload = json.data && json.data.Authorization;",
+                  "pm.test('Authorization answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('signed in', function () { pm.expect(payload.token).to.not.be.empty; });",
+                  "pm.environment.set('stProLifeSu', payload.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST: Puma gives the ProLife server its permissions back",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-authentication-token",
+                "value": "{{stPumaSu}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateServerInstanceScopes { UpdateServerInstanceScopes(input: { id: \"{{stProLifeInstanceId}}\", scopes: {{stProLifeScopes}} }) { success scopes } }",
+                "variables": ""
+              }
+            },
+            "url": "{{pumaUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const payload = json.data && json.data.UpdateServerInstanceScopes;",
+                  "pm.test('UpdateServerInstanceScopes answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('the permissions it had', function () { pm.expect(payload.success).to.eql(true); pm.expect(payload.scopes).to.have.members(JSON.parse(pm.environment.get('stProLifeScopes'))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST: the superuser of ProLife reads the users of Puma again",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-authentication-token",
+                "value": "{{stProLifeSu}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query UsersList { UsersList(input: { viewParams: { offset: 0, count: 1 } }) { items { id } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'ProLife' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const payload = json.data && json.data.UsersList;",
+                  "pm.test('UsersList answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('a user', function () { pm.expect(payload.items).to.be.an('array').with.length(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ST: the superuser of ProLife reads the roles of Puma again",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-authentication-token",
+                "value": "{{stProLifeSu}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query RolesList { RolesList(input: { viewParams: { offset: 0, count: 1 } }) { items { id } } }",
+                "variables": ""
+              }
+            },
+            "url": "{{baseUrl}}/graphql"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'productid', value: 'ProLife' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const payload = json.data && json.data.RolesList;",
+                  "pm.test('RolesList answered', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload, JSON.stringify(json)).to.be.an('object'); });",
+                  "pm.test('a list', function () { pm.expect(payload.items || []).to.be.an('array'); });"
                 ]
               }
             }

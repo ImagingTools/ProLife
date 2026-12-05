@@ -135,7 +135,49 @@
 					]
 				},
 				{
-					"name": "The server token of ProLife for its notifications",
+					"name": "A ProLife server registers itself for its notifications",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.request.headers.upsert({ key: 'productid', value: 'Puma' });",
+									"pm.environment.set('ncp_prolife_instance_id', require('uuid').v4());",
+									"pm.environment.set('ncp_prolife_instance_secret', Array.from({ length: 64 }, function () { return '0123456789abcdef'[Math.floor(Math.random() * 16)]; }).join(''));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const json = pm.response.json();",
+									"const payload = json.data && json.data.RequestServerEnrollment;",
+									"pm.test('pending', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload.status).to.eql('Pending'); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation RequestServerEnrollment { RequestServerEnrollment(input: { productId: \"ProLife\", instanceId: \"{{ncp_prolife_instance_id}}\", instanceName: \"ncp-notifications\", productName: \"ProLife probe\", productVersion: \"1\", hostName: \"postman\", secret: \"{{ncp_prolife_instance_secret}}\" }) { status token } }",
+								"variables": ""
+							}
+						},
+						"url": "{{pumaUrl}}/graphql",
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "Puma authorizes the server without permissions",
 					"event": [
 						{
 							"listen": "prerequest",
@@ -152,10 +194,8 @@
 								"type": "text/javascript",
 								"exec": [
 									"const json = pm.response.json();",
-									"const payload = json.data && json.data.CreateServerToken;",
-									"pm.test('issued without permissions: sending to its own users needs none', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload.success).to.eql(true); pm.expect(payload.scopes).to.eql([]); });",
-									"pm.environment.set('ncp_prolife_server_token', payload.token);",
-									"pm.environment.set('ncp_prolife_server_token_id', payload.id);"
+									"const payload = json.data && json.data.AuthorizeServerInstance;",
+									"pm.test('authorized without permissions: sending to its own users needs none', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload.success).to.eql(true); pm.expect(payload.scopes).to.eql([]); });"
 								]
 							}
 						}
@@ -166,7 +206,7 @@
 						"body": {
 							"mode": "graphql",
 							"graphql": {
-								"query": "mutation CreateServerToken { CreateServerToken(input: { clientProductId: \"ProLife\", name: \"ncp notifications of ProLife\", scopes: [] }) { id token success scopes } }",
+								"query": "mutation AuthorizeServerInstance { AuthorizeServerInstance(input: { id: \"{{ncp_prolife_instance_id}}\", scopes: [] }) { success scopes } }",
 								"variables": ""
 							}
 						},
@@ -190,6 +230,47 @@
 									"type": "string"
 								}
 							]
+						}
+					}
+				},
+				{
+					"name": "The server token of ProLife for its notifications",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.request.headers.upsert({ key: 'productid', value: 'Puma' });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const json = pm.response.json();",
+									"const payload = json.data && json.data.RequestServerEnrollment;",
+									"pm.test('issued at the next request of the server', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(payload.status).to.eql('Authorized'); pm.expect(payload.token).to.match(/^imt_srv_/); });",
+									"pm.environment.set('ncp_prolife_server_token', payload.token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation RequestServerEnrollment { RequestServerEnrollment(input: { productId: \"ProLife\", instanceId: \"{{ncp_prolife_instance_id}}\", instanceName: \"ncp-notifications\", productName: \"ProLife probe\", productVersion: \"1\", hostName: \"postman\", secret: \"{{ncp_prolife_instance_secret}}\" }) { status token } }",
+								"variables": ""
+							}
+						},
+						"url": "{{pumaUrl}}/graphql",
+						"auth": {
+							"type": "noauth"
 						}
 					}
 				},
@@ -4526,7 +4607,7 @@
 								"type": "text/javascript",
 								"exec": [
 									"const json = pm.response.json();",
-									"pm.test('revoked', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(json.data.RevokeServerToken.success).to.eql(true); });"
+									"pm.test('revoked with its server', function () { pm.expect(json.errors, JSON.stringify(json.errors)).to.eql(undefined); pm.expect(json.data.RemoveServerInstance.success).to.eql(true); });"
 								]
 							}
 						}
@@ -4537,7 +4618,7 @@
 						"body": {
 							"mode": "graphql",
 							"graphql": {
-								"query": "mutation RevokeServerToken { RevokeServerToken(input: { id: \"{{ncp_prolife_server_token_id}}\" }) { success } }",
+								"query": "mutation RemoveServerInstance { RemoveServerInstance(input: { id: \"{{ncp_prolife_instance_id}}\" }) { success } }",
 								"variables": ""
 							}
 						},

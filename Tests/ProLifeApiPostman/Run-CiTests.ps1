@@ -242,9 +242,6 @@ function Reset-Database([string]$name) {
         if ($LASTEXITCODE -ne 0) { throw "Failed to drop database '$name' (exit $LASTEXITCODE)" }
     }
     finally {
-    # The credentials of the servers do not outlive the run, whatever failed
-    Remove-Item Env:\IMT_PUMA_SERVER_CREDENTIAL -ErrorAction SilentlyContinue
-
         $ErrorActionPreference = $previousEap
         Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
     }
@@ -492,7 +489,7 @@ function Invoke-NodeSuite([string]$ScriptPath, [string]$Title, [string[]]$Argume
 }
 
 # ProLife in one mode against Puma with short sessions: "token" with its server token, "notoken" without one
-function Invoke-TokenExpiryRun([string]$Mode, [string]$Credential) {
+function Invoke-TokenExpiryRun([string]$Mode) {
     Stop-ServerProcess "ProLifeServerTest"
     Stop-ServerProcess "PumaServerPgTest"
 
@@ -505,14 +502,14 @@ function Invoke-TokenExpiryRun([string]$Mode, [string]$Credential) {
     }
 
     Start-PumaTestServer "_$Mode"
+    Start-TestServer "_$Mode"
     if ($Mode -eq "token") {
-        $env:IMT_PUMA_SERVER_CREDENTIAL = $Credential
+        # Authorized in the main run already: ProLife goes on with the token in its secret store
+        Grant-ServerAccess 'Puma' $PumaHttpPort 'ProLife'
     }
-    try {
-        Start-TestServer "_$Mode"
-    }
-    finally {
-        Remove-Item Env:\IMT_PUMA_SERVER_CREDENTIAL -ErrorAction SilentlyContinue
+    else {
+        # Puma takes servers without tokens: ProLife learns it at its first request (every second) and drops its token
+        Start-Sleep -Seconds 2
     }
 
     $suPassword = Get-SuPassword
@@ -563,14 +560,12 @@ try {
 
     Restore-DatabaseFromBackup $PumaDbName $PumaBackupPath
     Start-PumaTestServer
-    $pumaTokens = New-PumaServerTokens $PumaHttpPort
-
 
     Restore-DatabaseFromBackup $DbName $ProLifeBackupPath
     Repair-ProLifeForeignServers
-    $env:IMT_PUMA_SERVER_CREDENTIAL = $pumaTokens.ProLifeForPuma
     Start-TestServer
-    Remove-Item Env:\IMT_PUMA_SERVER_CREDENTIAL
+    # ProLife registers itself at Puma: the run authorizes it as an administrator would
+    Grant-ServerAccess 'Puma' $PumaHttpPort 'ProLife'
 
     $exitCode = Invoke-NewmanSuite
 
@@ -594,7 +589,7 @@ try {
 
     # The token of a session expires while it is subscribed, with and without the server token of ProLife
     foreach ($mode in @("token", "notoken")) {
-        $expiryExitCode = Invoke-TokenExpiryRun $mode $pumaTokens.ProLifeForPuma
+        $expiryExitCode = Invoke-TokenExpiryRun $mode
         if ($exitCode -eq 0) { $exitCode = $expiryExitCode }
     }
 }
