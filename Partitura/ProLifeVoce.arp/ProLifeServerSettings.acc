@@ -199,6 +199,21 @@
                 </AttributeInfoMap>
             </Data>
         </Element>
+        <Element Id="Secrets" PackageId="" ComponentId="Secrets">
+            <Data IsEnabled="true" Flags="0">
+                <AttributeInfoMap>
+                    <AttributeInfo Id="ApplicationInfo" Type="Reference" ExportId="ApplicationInfo">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
+                    <AttributeInfo Id="SecretsFilePath" Type="String" ExportId="SecretsFilePath">
+                        <Data IsEnabled="false"/>
+                    </AttributeInfo>
+                </AttributeInfoMap>
+            </Data>
+        </Element>
         <Element Id="ServerParams" PackageId="" ComponentId="ServerParams">
             <Data IsEnabled="true" Flags="0">
                 <AttributeInfoMap>
@@ -473,6 +488,77 @@
                 </ExportedComponents>
             </Data>
         </EmbeddedRegistry>
+        <EmbeddedRegistry Id="Secrets">
+            <Data Description="Secret store of the server: its identity and tokens at other servers" Keywords="">
+                <ElementsList>
+                    <Element Id="CompanyDataLocation" PackageId="FilePck" ComponentId="SystemLocation">
+                        <Data IsEnabled="true" Flags="0">
+                            <AttributeInfoMap>
+                                <AttributeInfo Id="ApplicationInfo" Type="Reference" ExportId="ApplicationInfo">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="LocationType" Type="Integer" ExportId="">
+                                    <Data IsEnabled="true" Value="104"/>
+                                </AttributeInfo>
+                            </AttributeInfoMap>
+                        </Data>
+                    </Element>
+                    <Element Id="MasterKeyFile" PackageId="FilePck" ComponentId="RelativeFileNameParam">
+                        <Data IsEnabled="true" Flags="0">
+                            <AttributeInfoMap>
+                                <AttributeInfo Id="DefaultPath" Type="String" ExportId="">
+                                    <Data IsEnabled="true" Value="Keys/master.key"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="PathType" Type="Integer" ExportId="">
+                                    <Data IsEnabled="true" Value="1"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="ReferencePath" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="CompanyDataLocation"/>
+                                </AttributeInfo>
+                            </AttributeInfoMap>
+                        </Data>
+                    </Element>
+                    <Element Id="SecretStore" PackageId="ImtCoreVoce" ComponentId="SecretStore">
+                        <Data IsEnabled="true" Flags="0">
+                            <AttributeInfoMap>
+                                <AttributeInfo Id="Log" Type="Reference" ExportId="Log">
+                                    <Data IsEnabled="false"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="MasterKeyFileParam" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="MasterKeyFile"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="StoreFileParam" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="StoreFile"/>
+                                </AttributeInfo>
+                            </AttributeInfoMap>
+                        </Data>
+                    </Element>
+                    <Element Id="StoreFile" PackageId="FilePck" ComponentId="RelativeFileNameParam">
+                        <Data IsEnabled="true" Flags="0">
+                            <AttributeInfoMap>
+                                <AttributeInfo Id="DefaultPath" Type="String" ExportId="SecretsFilePath">
+                                    <Data IsEnabled="true" Value="Secrets/secrets.json"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="PathType" Type="Integer" ExportId="">
+                                    <Data IsEnabled="true" Value="1"/>
+                                </AttributeInfo>
+                                <AttributeInfo Id="ReferencePath" Type="Reference" ExportId="">
+                                    <Data IsEnabled="true" Value="CompanyDataLocation"/>
+                                </AttributeInfo>
+                            </AttributeInfoMap>
+                        </Data>
+                    </Element>
+                </ElementsList>
+                <EmbeddedRegistriesList/>
+                <ExportedInterfaces>
+                    <Interface InterfaceId="imtcrypt::ISecretStore" ComponentId="SecretStore"/>
+                    <Interface InterfaceId="imtcrypt::ISecretStoreMaintenance" ComponentId="SecretStore"/>
+                </ExportedInterfaces>
+                <ExportedComponents>
+                    <Component ExportedId="SecretStore" ComponentId="SecretStore"/>
+                </ExportedComponents>
+            </Data>
+        </EmbeddedRegistry>
         <EmbeddedRegistry Id="ServerParams">
             <Data Description="" Keywords="">
                 <ElementsList>
@@ -604,6 +690,7 @@
         <Component ExportedId="PumaConnectionInterface" ComponentId="ServerParams/PumaConnectionInterface"/>
         <Component ExportedId="PumaDatabaseAccessSettings" ComponentId="DatabaseParams/PumaDatabaseAccessSettings"/>
         <Component ExportedId="CatalogImportDatabaseAccessSettings" ComponentId="DatabaseParams/CatalogImportDatabaseAccessSettings"/>
+        <Component ExportedId="SecretStore" ComponentId="Secrets/SecretStore"/>
         <Component ExportedId="ServerConnectionInterface" ComponentId="ServerParams/ServerConnectionInterface"/>
         <Component ExportedId="SmtpPasswordParam" ComponentId="SmtpServerParams/SmtpPasswordParam"/>
         <Component ExportedId="SmtpPortParam" ComponentId="SmtpServerParams/SmtpPortParam"/>

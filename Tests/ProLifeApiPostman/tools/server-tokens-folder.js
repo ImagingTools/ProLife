@@ -1,6 +1,6 @@
 // Builds the folder "14 Server tokens" of ProLifeApi.postman_collection.json: run "node tools/server-tokens-folder.js"
-// after editing the cases here. The real servers of ProLife and Puma hold the tokens Run-CiTests.ps1 issued;
-// Refusals pin the handler's reason; live validation is performed by the collection runner.
+// after editing the cases here. The real ProLife server registered itself at Puma and Run-CiTests.ps1 authorized it;
+// probe servers register here the same way to check the permissions of a token. Refusals pin the handler's reason.
 const fs = require('fs');
 const path = require('path');
 
@@ -16,7 +16,7 @@ function item(name, server, query, options = {}){
 		headers.push({ key: 'x-server-token', value: options.server });
 	}
 
-	const prerequest = [];
+	const prerequest = [...(options.setup || [])];
 	if (options.product === null){
 		// A request of another product: the collection names ProLife on every request otherwise
 		prerequest.push("pm.request.headers.remove('productid');");
@@ -65,8 +65,15 @@ function accepted(command, checks){
 
 const signIn = (product) => `query Authorization { Authorization(input: { login: "{{suLogin}}", password: "{{suPassword}}", productId: "${product}" }) { token userId } }`;
 const appInfo = 'query GetApplicationInfo { GetApplicationInfo(input: {}) { applicationId version dependencies { applicationName status credentialStatus version dependencies { applicationName status credentialStatus } } } }';
-const issue = (product, name, scopes) => `mutation CreateServerToken { CreateServerToken(input: { clientProductId: "${product}", name: "${name}", scopes: ${scopes} }) { id token success scopes } }`;
-const revoke = (id) => `mutation RevokeServerToken { RevokeServerToken(input: { id: "${id}" }) { success } }`;
+const enroll = (key, extra) => `mutation RequestServerEnrollment { RequestServerEnrollment(input: { productId: "ProLife", instanceId: "{{${key}InstanceId}}", instanceName: "${key}", productName: "ProLife probe", productVersion: "1", hostName: "postman", secret: "{{${key}Secret}}"${extra || ''} }) { status clientProductId verificationCode token serverTokensEnabled } }`;
+const authorize = (key, scopes) => `mutation AuthorizeServerInstance { AuthorizeServerInstance(input: { id: "{{${key}InstanceId}}", scopes: ${scopes} }) { success scopes } }`;
+const byId = (mutation, key) => `mutation ${mutation} { ${mutation}(input: { id: "{{${key}InstanceId}}" }) { success } }`;
+const listInstances = 'query GetServerInstanceList { GetServerInstanceList(input: { clientProductId: "ProLife" }) { instances { id instanceName status scopes verificationCode tokenCreatedAt tokenLastUsedAt } } }';
+// A probe server: an instance ID and a secret of its own, as a server generates them at its first start
+const newProbe = (key) => [
+	`pm.environment.set('${key}InstanceId', require('uuid').v4());`,
+	`pm.environment.set('${key}Secret', Array.from({ length: 64 }, function () { return '0123456789abcdef'[Math.floor(Math.random() * 16)]; }).join(''));`
+];
 const permissionIds = 'const ids = []; (payload.groups || []).forEach(function (g) { (g.entries || []).forEach(function (e) { ids.push(e.permissionId); }); });';
 
 const st = [];
@@ -83,7 +90,6 @@ st.push(item('ST: ProLife reaches Puma with a valid token', 'ProLife', appInfo, 
 	test: accepted('GetApplicationInfo', [
 		'const byName = {}; (payload.dependencies || []).forEach(function (d) { byName[d.applicationName] = d; });',
 		"pm.test('Puma: connected, the token is valid', function () { pm.expect(byName.Puma, JSON.stringify(payload.dependencies)).to.include({ status: 'CONNECTED', credentialStatus: 'VALID' }); pm.expect(byName.Puma.version).to.not.be.empty; });",
-		"pm.test('ProLife no longer depends on Lisa', function () { pm.expect(byName.Lisa, JSON.stringify(payload.dependencies)).to.eql(undefined); });",
 		"pm.environment.set('stProLifeVersion', payload.version);"
 	])
 }));
@@ -95,20 +101,17 @@ st.push(item('ST: the catalog of Puma shows ProLife online with the version it p
 		"pm.test('Puma is the server itself', function () { pm.expect(byId.Puma.status).to.eql('This server'); });"
 	])
 }));
-st.push(item('ST: Puma lists the token ProLife works with', 'Puma', 'query GetServerTokenList { GetServerTokenList(input: { clientProductId: "ProLife" }) { tokens { name clientProductId productId scopes revoked lastUsedAt } } }', {
+st.push(item('ST: Puma lists the authorized ProLife server and the permissions of its token', 'Puma', listInstances, {
 	auth: '{{stPumaSu}}',
-	test: accepted('GetServerTokenList', [
-		"const token = (payload.tokens || []).find(function (t) { return t.name === 'ProLife for Puma'; });",
-		"pm.test('in use and valid', function () {",
-		"  pm.expect(token, JSON.stringify(payload.tokens)).to.include({ clientProductId: 'ProLife', productId: 'Puma', revoked: false });",
-		"  pm.expect(token.lastUsedAt).to.not.be.empty;",
-		"});",
-		"// The runner issues it with every permission Puma offers ProLife: the token holds exactly that catalog",
+	test: accepted('GetServerInstanceList', [
+		"const working = (payload.instances || []).filter(function (i) { return i.status === 'Authorized' && i.tokenLastUsedAt; });",
+		"pm.test('the ProLife server works with its token', function () { pm.expect(working, JSON.stringify(payload.instances)).to.not.be.empty; working.forEach(function (i) { pm.expect(i.verificationCode).to.match(/^[0-9A-F]{4}-[0-9A-F]{4}$/); pm.expect(i.tokenCreatedAt).to.not.be.empty; }); });",
+		"// The runner authorizes it with every permission Puma offers: the token holds exactly that catalog",
 		"pm.sendRequest({",
 		"  url: pm.environment.get('pumaUrl') + '/graphql',",
 		"  method: 'POST',",
 		"  header: { 'Content-Type': 'application/json', productid: 'Puma', 'x-authentication-token': pm.environment.get('stPumaSu') },",
-		"  body: { mode: 'raw', raw: JSON.stringify({ query: 'query GetServerTokenReceiver { GetServerTokenReceiver(input: { clientProductId: \"ProLife\" }) { groups { entries { permissionId } } } }' }) }",
+		"  body: { mode: 'raw', raw: JSON.stringify({ query: 'query GetServerTokenReceiver { GetServerTokenReceiver { groups { entries { permissionId } } } }' }) }",
 		"}, function (error, response) {",
 		"  pm.test('holds the catalog of Puma', function () {",
 		"    pm.expect(error, String(error)).to.eql(null);",
@@ -116,7 +119,7 @@ st.push(item('ST: Puma lists the token ProLife works with', 'Puma', 'query GetSe
 		"    const catalog = [];",
 		"    ((receiver && receiver.groups) || []).forEach(function (g) { (g.entries || []).forEach(function (e) { catalog.push(e.permissionId); }); });",
 		"    pm.expect(catalog, JSON.stringify(response.json())).to.not.be.empty;",
-		"    pm.expect(token.scopes).to.have.members(catalog);",
+		"    working.forEach(function (i) { pm.expect(i.scopes).to.have.members(catalog); });",
 		"  });",
 		"});"
 	])
@@ -138,29 +141,57 @@ st.push(item('ST: a user signs in to ProLife through its server', 'ProLife', sig
 }));
 st.push(item('ST: Puma refuses the sign-in to ProLife that skips its server', 'Puma', signIn('ProLife'), { product: 'ProLife', status: 403, test: refused("/ProLife is not connected to Puma: its server has no valid server token/") }));
 
-st.push(item('ST: Puma issues a token of ProLife for the cross check', 'Puma', issue('ProLife', 'st probe', '[]'), {
-	auth: '{{stPumaSu}}',
-	test: accepted('CreateServerToken', ["pm.environment.set('stPumaProbeId', payload.id);", "pm.environment.set('stPumaProbe', payload.token);"])
+// Probe servers of ProLife register, wait, are authorized with chosen permissions and get their tokens
+st.push(item('ST: a probe server registers at Puma and waits', 'Puma', enroll('stNarrow'), {
+	setup: [...newProbe('stNarrow'), ...newProbe('stUsers')],
+	test: accepted('RequestServerEnrollment', [
+		"pm.test('pending, without a token', function () { pm.expect(payload).to.include({ status: 'Pending', clientProductId: 'ProLife', serverTokensEnabled: true }); pm.expect(payload.token).to.not.exist; pm.expect(payload.verificationCode).to.match(/^[0-9A-F]{4}-[0-9A-F]{4}$/); });",
+		"pm.environment.set('stNarrowCode', payload.verificationCode);"
+	])
 }));
-st.push(item('ST: Puma issues a dedicated token without Users/View', 'Puma', issue('ProLife', 'st users denied', '[]'), {
+st.push(item('ST: a second probe server registers at Puma', 'Puma', enroll('stUsers'), {
+	test: accepted('RequestServerEnrollment', ["pm.test('pending', function () { pm.expect(payload.status).to.eql('Pending'); pm.expect(payload.token).to.not.exist; });"])
+}));
+st.push(item('ST: Puma refuses the instance of the probe with another secret', 'Puma', enroll('stNarrow').replace('{{stNarrowSecret}}', '{{stUsersSecret}}'), {
+	test: refused('/Another server is registered with this instance ID/')
+}));
+st.push(item('ST: Puma refuses a server that names Puma as its product', 'Puma', enroll('stNarrow').replace('productId: "ProLife"', 'productId: "Puma"'), {
+	test: refused('/A server token is issued to the server of another product/')
+}));
+st.push(item('ST: Puma lists the waiting probe with its verification code', 'Puma', listInstances, {
 	auth: '{{stPumaSu}}',
-	test: accepted('CreateServerToken', [
-		"pm.test('issued without Users/View', function () { pm.expect(payload.success).to.eql(true); pm.expect(payload.id).to.be.a('string').and.not.empty; pm.expect(payload.token).to.be.a('string').and.not.empty; pm.expect(payload.scopes).to.be.an('array').that.does.not.include('/Administration/Users/View'); });",
-		"pm.environment.set('stPumaNarrowId', payload.id);",
-		"pm.environment.set('stPumaNarrow', payload.token);",
+	test: accepted('GetServerInstanceList', [
+		"const probe = (payload.instances || []).find(function (i) { return i.id === pm.environment.get('stNarrowInstanceId'); });",
+		"pm.test('pending with the code the server got', function () { pm.expect(probe, JSON.stringify(payload.instances)).to.include({ status: 'Pending', instanceName: 'stNarrow', verificationCode: pm.environment.get('stNarrowCode') }); pm.expect(probe.tokenCreatedAt).to.not.be.ok; });"
+	])
+}));
+st.push(item('ST: Puma authorizes the probe without Users/View', 'Puma', authorize('stNarrow', '[]'), {
+	auth: '{{stPumaSu}}',
+	test: accepted('AuthorizeServerInstance', [
+		"pm.test('authorized without Users/View', function () { pm.expect(payload.success).to.eql(true); pm.expect(payload.scopes).to.be.an('array').that.does.not.include('/Administration/Users/View'); });",
 		"pm.environment.set('stPumaNarrowScopes', JSON.stringify(payload.scopes));"
 	])
 }));
-st.push(item('ST: Puma issues a paired token with Users/View', 'Puma', issue('ProLife', 'st users allowed', '["/Administration/Users/View"]'), {
+st.push(item('ST: Puma authorizes the second probe with Users/View', 'Puma', authorize('stUsers', '["/Administration/Users/View"]'), {
 	auth: '{{stPumaSu}}',
-	test: accepted('CreateServerToken', [
-		"pm.test('only Users/View is added to the narrow token scopes', function () { pm.expect(payload.success).to.eql(true); pm.expect(payload.id).to.be.a('string').and.not.empty; pm.expect(payload.token).to.be.a('string').and.not.empty; pm.expect(payload.scopes).to.have.members(JSON.parse(pm.environment.get('stPumaNarrowScopes')).concat(['/Administration/Users/View'])); });",
-		"pm.environment.set('stPumaUsersId', payload.id);",
-		"pm.environment.set('stPumaUsers', payload.token);"
+	test: accepted('AuthorizeServerInstance', [
+		"pm.test('only Users/View is added to the narrow scopes', function () { pm.expect(payload.success).to.eql(true); pm.expect(payload.scopes).to.have.members(JSON.parse(pm.environment.get('stPumaNarrowScopes')).concat(['/Administration/Users/View'])); });"
 	])
 }));
+for (const key of ['stNarrow', 'stUsers']){
+	st.push(item(`ST: the probe ${key} gets its token at its next request`, 'Puma', enroll(key), {
+		test: accepted('RequestServerEnrollment', [
+			"pm.test('authorized with a token', function () { pm.expect(payload.status).to.eql('Authorized'); pm.expect(payload.token).to.be.a('string').and.match(/^imt_srv_/); });",
+			`pm.environment.set('${key === 'stNarrow' ? 'stPumaNarrow' : 'stPumaUsers'}', payload.token);`
+		])
+	}));
+}
+st.push(item('ST: the probe holding its token gets no other', 'Puma', enroll('stNarrow', ', tokenHash: "{{stNarrowTokenHash}}"'), {
+	setup: ["pm.environment.set('stNarrowTokenHash', CryptoJS.SHA256(pm.environment.get('stPumaNarrow')).toString());"],
+	test: accepted('RequestServerEnrollment', ["pm.test('authorized, no new token', function () { pm.expect(payload.status).to.eql('Authorized'); pm.expect(payload.token).to.not.exist; });"])
+}));
 const users = 'query UsersList { UsersList(input: { viewParams: { offset: 0, count: 1 } }) { items { id } } }';
-st.push(item('ST: Puma refuses UsersList outside the dedicated token', 'Puma', users, {
+st.push(item('ST: Puma refuses UsersList outside the token of the probe', 'Puma', users, {
 	auth: '{{stPumaNarrow}}', product: null,
 	test: refused("/Invalid permissions for the user 'ProLife'/")
 }));
@@ -168,25 +199,79 @@ st.push(item('ST: Puma answers the same UsersList with Users/View', 'Puma', user
 	auth: '{{stPumaUsers}}', product: null,
 	test: accepted('UsersList', ["pm.test('the same ProLife server principal can read users', function () { pm.expect(payload.items).to.be.an('array').with.length(1); });"])
 }));
-// Revoke only scenario tokens, in reverse creation order; never change the working connections.
-for (const [server, key] of [['Puma', 'stPumaUsers'], ['Puma', 'stPumaNarrow'], ['Puma', 'stPumaProbe']]){
-	st.push(item(`ST cleanup: ${server} revokes ${key}`, server, revoke(`{{${key}Id}}`), {
-		auth: `{{st${server}Su}}`,
-		test: accepted('RevokeServerToken', ["pm.test('revoked', function () { pm.expect(payload.success).to.eql(true); });"])
-	}));
-}
-st.push(item('ST: Puma refuses the revoked Users/View token at once', 'Puma', users, {
+st.push(item('ST: Puma rejects the second probe', 'Puma', byId('RejectServerInstance', 'stUsers'), {
+	auth: '{{stPumaSu}}',
+	test: accepted('RejectServerInstance', ["pm.test('rejected', function () { pm.expect(payload.success).to.eql(true); });"])
+}));
+st.push(item('ST: Puma refuses the token of the rejected probe at once', 'Puma', users, {
 	auth: '{{stPumaUsers}}', product: null, status: 403, test: refused('/Invalid personal access token/')
 }));
-for (const [server, keys] of [['Puma', ['stPumaUsers', 'stPumaNarrow', 'stPumaProbe']]]){
-	st.push(item(`ST cleanup: ${server} confirms every scenario token is revoked`, server, 'query GetServerTokenList { GetServerTokenList(input: { clientProductId: "ProLife" }) { tokens { id revoked } } }', {
-		auth: `{{st${server}Su}}`,
-		test: accepted('GetServerTokenList', [
-			`const keys = ${JSON.stringify(keys)};`,
-			"pm.test('all scenario tokens are revoked', function () { keys.forEach(function (key) { const token = (payload.tokens || []).find(function (t) { return t.id === pm.environment.get(key + 'Id'); }); pm.expect(token, key).to.be.an('object'); pm.expect(token.revoked, key).to.eql(true); }); });"
-		])
+st.push(item('ST: the rejected probe is told so and gets no token', 'Puma', enroll('stUsers'), {
+	test: accepted('RequestServerEnrollment', ["pm.test('rejected, no token', function () { pm.expect(payload.status).to.eql('Rejected'); pm.expect(payload.token).to.not.exist; });"])
+}));
+// Remove the probes only; never change the working connection
+for (const key of ['stUsers', 'stNarrow']){
+	st.push(item(`ST cleanup: Puma removes the probe ${key}`, 'Puma', byId('RemoveServerInstance', key), {
+		auth: '{{stPumaSu}}',
+		test: accepted('RemoveServerInstance', ["pm.test('removed', function () { pm.expect(payload.success).to.eql(true); });"])
 	}));
 }
+st.push(item('ST: Puma refuses the token of the removed probe', 'Puma', users, {
+	auth: '{{stPumaNarrow}}', product: null, status: 403, test: refused('/Invalid personal access token/')
+}));
+st.push(item('ST cleanup: Puma lists no probe any more', 'Puma', listInstances, {
+	auth: '{{stPumaSu}}',
+	test: accepted('GetServerInstanceList', [
+		"const ids = (payload.instances || []).map(function (i) { return i.id; });",
+		"pm.test('the probes are gone', function () { pm.expect(ids).to.not.include(pm.environment.get('stNarrowInstanceId')); pm.expect(ids).to.not.include(pm.environment.get('stUsersInstanceId')); });"
+	])
+}));
+// The real ProLife server: Puma takes the permissions of its token away and gives them back, ProLife follows at once
+const proLifeUsers = 'query UsersList { UsersList(input: { viewParams: { offset: 0, count: 1 } }) { items { id } } }';
+const proLifeRoles = 'query RolesList { RolesList(input: { viewParams: { offset: 0, count: 1 } }) { items { id } } }';
+const throughProLife = "/Invalid permissions for the user '[^']*'\. The request came through the server of ProLife/";
+const setProLifeScopes = (scopes) => `mutation UpdateServerInstanceScopes { UpdateServerInstanceScopes(input: { id: "{{stProLifeInstanceId}}", scopes: ${scopes} }) { success scopes } }`;
+st.push(item('ST seed: Puma names the working ProLife server and its permissions', 'Puma', listInstances, {
+	auth: '{{stPumaSu}}',
+	test: accepted('GetServerInstanceList', [
+		"const working = (payload.instances || []).filter(function (i) { return i.status === 'Authorized' && i.tokenLastUsedAt; });",
+		"pm.test('one working ProLife server', function () { pm.expect(working, JSON.stringify(payload.instances)).to.have.length(1); });",
+		"pm.test('it may read users and roles', function () { pm.expect(working[0].scopes).to.include.members(['/Administration/Users/View', '/Administration/Roles/View']); });",
+		"pm.environment.set('stProLifeInstanceId', working[0].id);",
+		"pm.environment.set('stProLifeScopes', JSON.stringify(working[0].scopes));"
+	])
+}));
+st.push(item('ST: ProLife reads the users of Puma within the permissions of its server', 'ProLife', proLifeUsers, {
+	auth: '{{stProLifeSu}}',
+	test: accepted('UsersList', ["pm.test('a user', function () { pm.expect(payload.items).to.be.an('array').with.length(1); });"])
+}));
+st.push(item('ST: Puma takes every permission away from the ProLife server', 'Puma', setProLifeScopes('[]'), {
+	auth: '{{stPumaSu}}',
+	test: accepted('UpdateServerInstanceScopes', ["pm.test('no permissions', function () { pm.expect(payload.success).to.eql(true); pm.expect(payload.scopes || []).to.be.empty; });"])
+}));
+st.push(item('ST: the superuser of ProLife no longer reads the users of Puma', 'ProLife', proLifeUsers, {
+	auth: '{{stProLifeSu}}',
+	test: refused(throughProLife)
+}));
+st.push(item('ST: the superuser of ProLife no longer reads the roles of Puma', 'ProLife', proLifeRoles, {
+	auth: '{{stProLifeSu}}',
+	test: refused(throughProLife)
+}));
+st.push(item('ST: ProLife still signs its users in without permissions', 'ProLife', signIn('ProLife'), {
+	test: accepted('Authorization', ["pm.test('signed in', function () { pm.expect(payload.token).to.not.be.empty; });", "pm.environment.set('stProLifeSu', payload.token);"])
+}));
+st.push(item('ST: Puma gives the ProLife server its permissions back', 'Puma', setProLifeScopes('{{stProLifeScopes}}'), {
+	auth: '{{stPumaSu}}',
+	test: accepted('UpdateServerInstanceScopes', ["pm.test('the permissions it had', function () { pm.expect(payload.success).to.eql(true); pm.expect(payload.scopes).to.have.members(JSON.parse(pm.environment.get('stProLifeScopes'))); });"])
+}));
+st.push(item('ST: the superuser of ProLife reads the users of Puma again', 'ProLife', proLifeUsers, {
+	auth: '{{stProLifeSu}}',
+	test: accepted('UsersList', ["pm.test('a user', function () { pm.expect(payload.items).to.be.an('array').with.length(1); });"])
+}));
+st.push(item('ST: the superuser of ProLife reads the roles of Puma again', 'ProLife', proLifeRoles, {
+	auth: '{{stProLifeSu}}',
+	test: accepted('RolesList', ["pm.test('a list', function () { pm.expect(payload.items || []).to.be.an('array'); });"])
+}));
 st.push(item('ST: ProLife still reaches Puma', 'ProLife', appInfo, {
 	test: accepted('GetApplicationInfo', [
 		'const byName = {}; (payload.dependencies || []).forEach(function (d) { byName[d.applicationName] = d; });',
@@ -199,7 +284,7 @@ st.push(item('ST: ProLife still reaches Puma', 'ProLife', appInfo, {
 const collection = JSON.parse(fs.readFileSync(collectionPath, 'utf8'));
 const folder = {
 	name: '14 Server tokens - Connections Between the Product Servers',
-	description: 'ProLife works with Puma through a token Puma issued for it. Run-CiTests.ps1 issues it before ProLife starts.',
+	description: 'ProLife works with Puma through a token Puma issued for it. ProLife registered itself at Puma, Run-CiTests.ps1 authorized it as an administrator would.',
 	item: st
 };
 const index = collection.item.findIndex((f) => f.name === folder.name);

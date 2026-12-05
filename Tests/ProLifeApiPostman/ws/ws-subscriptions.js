@@ -144,6 +144,25 @@ async function mutate(label, query, token) {
 	return payload;
 }
 
+// A server of the product as it registers itself at Puma: Puma authorizes it without permissions and it gets its token
+async function enrollProbeServer(pumaGraphQl, pumaSuToken, probeProductId, name) {
+	const instanceId = crypto.randomUUID();
+	const enroll = `mutation RequestServerEnrollment { RequestServerEnrollment(input: { productId: ${gqlString(probeProductId)},` +
+		` instanceId: ${gqlString(instanceId)}, instanceName: ${gqlString(name)}, productName: "probe", productVersion: "1",` +
+		` hostName: "ws", secret: ${gqlString(crypto.randomBytes(32).toString('hex'))} }) { status token } }`;
+	const pending = await gql(enroll, null, pumaGraphQl, 'Puma');
+	assert(pending && pending.data && pending.data.RequestServerEnrollment && pending.data.RequestServerEnrollment.status === 'Pending',
+		`the probe server did not register: ${JSON.stringify(pending).slice(0, 300)}`);
+	const authorized = await gql(`mutation AuthorizeServerInstance { AuthorizeServerInstance(input: { id: ${gqlString(instanceId)}, scopes: [] }) { success } }`,
+		pumaSuToken, pumaGraphQl, 'Puma');
+	assert(authorized && authorized.data && authorized.data.AuthorizeServerInstance && authorized.data.AuthorizeServerInstance.success === true,
+		`the probe server was not authorized: ${JSON.stringify(authorized).slice(0, 300)}`);
+	const issued = await gql(enroll, null, pumaGraphQl, 'Puma');
+	const payload = issued && issued.data && issued.data.RequestServerEnrollment;
+	assert(payload && payload.status === 'Authorized' && payload.token, `no server token for the probe server: ${JSON.stringify(issued).slice(0, 300)}`);
+	return { instanceId, token: payload.token };
+}
+
 async function login(loginName, password) {
 	const res = await gql(
 		`query Authorization { Authorization(input: { login: ${gqlString(loginName)}, password: ${gqlString(password)},` +
@@ -1008,18 +1027,14 @@ async function main() {
 		const pumaGraphQl = pumaHttpUrl.replace(/[/]+$/, '') + '/graphql';
 		const pumaSu = await gql(`query Authorization { Authorization(input: { login: ${gqlString(suLogin)}, password: ${gqlString(suPassword)}, productId: "Puma" }) { token } }`,
 			null, pumaGraphQl, 'Puma');
-		const issued = await gql(`mutation CreateServerToken { CreateServerToken(input: { clientProductId: ${gqlString(productId)},` +
-			' name: "ws notifications", scopes: [] }) { id token } }',
-			pumaSu.data.Authorization.token, pumaGraphQl, 'Puma');
-		const serverToken = issued && issued.data && issued.data.CreateServerToken;
-		assert(serverToken && serverToken.token, `no server token for the notification: ${JSON.stringify(issued).slice(0, 300)}`);
+		const serverToken = await enrollProbeServer(pumaGraphQl, pumaSu.data.Authorization.token, productId, 'ws-notifications');
 
 		const typeId = `ws.WebPush.${crypto.randomUUID()}`;
 		const mark = session.mark();
 		const sent = await gql(`mutation SendNotification { SendNotification(input: { productId: ${gqlString(productId)},` +
 			` userIds: [${gqlString(su.userId)}], typeId: ${gqlString(typeId)} }) { success } }`,
 			serverToken.token, pumaGraphQl);
-		await gql(`mutation RevokeServerToken { RevokeServerToken(input: { id: ${gqlString(serverToken.id)} }) { success } }`,
+		await gql(`mutation RemoveServerInstance { RemoveServerInstance(input: { id: ${gqlString(serverToken.instanceId)} }) { success } }`,
 			pumaSu.data.Authorization.token, pumaGraphQl, 'Puma');
 		assert(sent && sent.data && sent.data.SendNotification && sent.data.SendNotification.success === true,
 			`the notification was not stored in Puma: ${JSON.stringify(sent).slice(0, 300)}`);
