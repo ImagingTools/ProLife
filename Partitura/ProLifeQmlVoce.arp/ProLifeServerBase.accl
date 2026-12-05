@@ -11,8 +11,8 @@
         <Element ComponentName="AdministrationRepositories" X="725" Y="750" Note=""/>
         <Element ComponentName="AuthorizableServerFramework" X="600" Y="175" Note=""/>
         <Element ComponentName="ContextTypeProviders" X="600" Y="300" Note=""/>
-        <Element ComponentName="CatalogImportDatabaseEngine" X="150" Y="1450" Note=""/>
-        <Element ComponentName="CatalogImportRepositories" X="400" Y="1450" Note=""/>
+        <Element ComponentName="CatalogImportDatabaseEngine" X="150" Y="1300" Note=""/>
+        <Element ComponentName="CatalogImportRepositories" X="400" Y="1300" Note=""/>
         <Element ComponentName="DatabaseEngine" X="400" Y="375" Note=""/>
         <Element ComponentName="DocumentService" X="125" Y="450" Note=""/>
         <Element ComponentName="GroupsModelUpdateBridge" X="225" Y="800" Note=""/>
@@ -27,17 +27,18 @@
         <Element ComponentName="Repositories" X="1025" Y="500" Note=""/>
         <Element ComponentName="RevokeInAction" X="700" Y="50" Note=""/>
         <Element ComponentName="RevokeOutAction" X="925" Y="50" Note=""/>
-        <Element ComponentName="RolesModelUpdateBridge" X="200" Y="750" Note=""/>
+        <Element ComponentName="RolesModelUpdateBridge" X="200" Y="725" Note=""/>
         <Element ComponentName="SmtpClient" X="125" Y="575" Note=""/>
         <Element ComponentName="SplitInAction" X="275" Y="50" Note=""/>
         <Element ComponentName="SplitOutAction" X="475" Y="50" Note=""/>
         <Element ComponentName="Subscriptions" X="1025" Y="300" Note=""/>
         <Element ComponentName="TicketNotificationTypes" X="400" Y="900" Note=""/>
         <Element ComponentName="UsersModelUpdateBridge" X="300" Y="650" Note="This was done in order to manually trigger the collection update via Subscription, since Postgres remote connection does not support subscription"/>
-        <Element ComponentName="HardwareComponentDocumentService" X="1500" Y="1100" Note=""/>
-        <Element ComponentName="HardwareConfigurationDocumentService" X="1800" Y="1100" Note=""/>
-        <Element ComponentName="ProductDocumentService" X="1500" Y="1100" Note=""/>
-        <Element ComponentName="HardwareModelDocumentService" X="1800" Y="1100" Note=""/>
+        <Element ComponentName="HardwareComponentDocumentService" X="1300" Y="1100" Note=""/>
+        <Element ComponentName="HardwareConfigurationDocumentService" X="1300" Y="1025" Note=""/>
+        <Element ComponentName="ProductDocumentService" X="1300" Y="1175" Note=""/>
+        <Element ComponentName="HardwareModelDocumentService" X="1300" Y="950" Note=""/>
+        <Element ComponentName="ContractShareChangesSubscriber" X="675" Y="575" Note=""/>
     </PositionMap>
     <EmbeddedRegistries>
         <EmbededRegistry Id="ContextTypeProviders">
@@ -61,6 +62,17 @@
                 <Element ComponentName="MigrationController17_19" X="1050" Y="625" Note=""/>
                 <Element ComponentName="MigrationFilePath" X="800" Y="475" Note=""/>
                 <Element ComponentName="SystemLocation" X="800" Y="625" Note=""/>
+                <Element ComponentName="MigrationController20" X="700" Y="400" Note=""/>
+                <Element ComponentName="MigrationController21" X="700" Y="325" Note=""/>
+                <Element ComponentName="MigrationController22" X="625" Y="475" Note=""/>
+                <Element ComponentName="MigrationController23" X="700" Y="550" Note=""/>
+                <Element ComponentName="MigrationController24" X="725" Y="250" Note=""/>
+                <Element ComponentName="MigrationController25" X="525" Y="400" Note=""/>
+                <Element ComponentName="MigrationController26" X="525" Y="325" Note=""/>
+                <Element ComponentName="MigrationController27" X="875" Y="400" Note=""/>
+                <Element ComponentName="MigrationController28" X="525" Y="550" Note=""/>
+                <Element ComponentName="HardwareConfigurationImportConverter" X="625" Y="625" Note=""/>
+                <Element ComponentName="SoftwareLicenseImportConverter" X="450" Y="475" Note=""/>
             </PositionMap>
             <EmbeddedRegistries/>
         </EmbededRegistry>
@@ -77,6 +89,7 @@
                 <Element ComponentName="PersonalAccessTokenSqlRepository" X="225" Y="525" Note=""/>
                 <Element ComponentName="SoftwareSqlRepository" X="200" Y="175" Note=""/>
                 <Element ComponentName="SoftwareTransferSqlRepository" X="1000" Y="375" Note=""/>
+                <Element ComponentName="DocumentSharing" X="550" Y="250" Note=""/>
             </PositionMap>
             <EmbeddedRegistries/>
         </EmbededRegistry>
@@ -87,6 +100,13 @@
                 <Element ComponentName="OrderCollectionChangeNotifier" X="975" Y="550" Note=""/>
                 <Element ComponentName="SlaveSubscriberController" X="625" Y="100" Note=""/>
                 <Element ComponentName="SoftwareCollectionChangeNotifier" X="400" Y="350" Note=""/>
+                <Element ComponentName="HardwareVendorCollectionChangeNotifier" X="575" Y="325" Note=""/>
+                <Element ComponentName="FeatureCollectionChangeNotifier" X="575" Y="250" Note=""/>
+                <Element ComponentName="HardwareComponentCollectionChangeNotifier" X="525" Y="425" Note=""/>
+                <Element ComponentName="HardwareConfigurationCollectionChangeNotifier" X="575" Y="175" Note=""/>
+                <Element ComponentName="LicenseCollectionChangeNotifier" X="750" Y="325" Note=""/>
+                <Element ComponentName="HardwareModelCollectionChangeNotifier" X="750" Y="250" Note=""/>
+                <Element ComponentName="ProductCollectionChangeNotifier" X="750" Y="175" Note=""/>
             </PositionMap>
             <EmbeddedRegistries/>
         </EmbededRegistry>
@@ -101,6 +121,70 @@
                 <Element ComponentName="DeviceInfo" X="150" Y="325" Note=""/>
                 <Element ComponentName="IotDeviceInfo" X="300" Y="450" Note=""/>
                 <Element ComponentName="SerializedUndoManager" X="425" Y="650" Note=""/>
+            </PositionMap>
+            <EmbeddedRegistries/>
+        </EmbededRegistry>
+        <EmbededRegistry Id="HardwareComponentDocumentService">
+            <PositionMap>
+                <Element ComponentName="CheckPermissionOr" X="100" Y="100" Note=""/>
+                <Element ComponentName="CommandPermissions" X="100" Y="175" Note=""/>
+                <Element ComponentName="CollectionDocumentService" X="100" Y="250" Note=""/>
+                <Element ComponentName="CollectionDocumentServiceController" X="100" Y="325" Note=""/>
+                <Element ComponentName="CollectionDocumentServicePublisher" X="275" Y="200" Note=""/>
+                <Element ComponentName="Demultiplexer" X="275" Y="275" Note=""/>
+                <Element ComponentName="DocumentNameProvider" X="275" Y="125" Note=""/>
+                <Element ComponentName="DocumentValidator" X="275" Y="350" Note=""/>
+                <Element ComponentName="HardwareComponentInfo" X="100" Y="400" Note=""/>
+                <Element ComponentName="RepresentationController" X="275" Y="425" Note=""/>
+                <Element ComponentName="SerializedUndoManager" X="100" Y="475" Note=""/>
+            </PositionMap>
+            <EmbeddedRegistries/>
+        </EmbededRegistry>
+        <EmbededRegistry Id="HardwareConfigurationDocumentService">
+            <PositionMap>
+                <Element ComponentName="CheckPermissionOr" X="100" Y="100" Note=""/>
+                <Element ComponentName="CommandPermissions" X="100" Y="175" Note=""/>
+                <Element ComponentName="CollectionDocumentService" X="100" Y="250" Note=""/>
+                <Element ComponentName="CollectionDocumentServiceController" X="100" Y="325" Note=""/>
+                <Element ComponentName="CollectionDocumentServicePublisher" X="275" Y="200" Note=""/>
+                <Element ComponentName="Demultiplexer" X="275" Y="275" Note=""/>
+                <Element ComponentName="DocumentNameProvider" X="275" Y="125" Note=""/>
+                <Element ComponentName="DocumentValidator" X="275" Y="350" Note=""/>
+                <Element ComponentName="HardwareConfigurationInfo" X="100" Y="400" Note=""/>
+                <Element ComponentName="RepresentationController" X="275" Y="425" Note=""/>
+                <Element ComponentName="SerializedUndoManager" X="100" Y="475" Note=""/>
+            </PositionMap>
+            <EmbeddedRegistries/>
+        </EmbededRegistry>
+        <EmbededRegistry Id="ProductDocumentService">
+            <PositionMap>
+                <Element ComponentName="CheckPermissionOr" X="100" Y="100" Note=""/>
+                <Element ComponentName="CommandPermissions" X="100" Y="175" Note=""/>
+                <Element ComponentName="CollectionDocumentService" X="100" Y="250" Note=""/>
+                <Element ComponentName="CollectionDocumentServiceController" X="100" Y="325" Note=""/>
+                <Element ComponentName="CollectionDocumentServicePublisher" X="275" Y="200" Note=""/>
+                <Element ComponentName="Demultiplexer" X="275" Y="275" Note=""/>
+                <Element ComponentName="DocumentNameProvider" X="275" Y="125" Note=""/>
+                <Element ComponentName="DocumentValidator" X="275" Y="350" Note=""/>
+                <Element ComponentName="IdentifiableProductInfo" X="100" Y="400" Note=""/>
+                <Element ComponentName="RepresentationController" X="275" Y="425" Note=""/>
+                <Element ComponentName="SerializedUndoManager" X="100" Y="475" Note=""/>
+            </PositionMap>
+            <EmbeddedRegistries/>
+        </EmbededRegistry>
+        <EmbededRegistry Id="HardwareModelDocumentService">
+            <PositionMap>
+                <Element ComponentName="CheckPermissionOr" X="100" Y="100" Note=""/>
+                <Element ComponentName="CommandPermissions" X="100" Y="175" Note=""/>
+                <Element ComponentName="CollectionDocumentService" X="100" Y="250" Note=""/>
+                <Element ComponentName="CollectionDocumentServiceController" X="100" Y="325" Note=""/>
+                <Element ComponentName="CollectionDocumentServicePublisher" X="275" Y="200" Note=""/>
+                <Element ComponentName="Demultiplexer" X="275" Y="275" Note=""/>
+                <Element ComponentName="DocumentNameProvider" X="275" Y="125" Note=""/>
+                <Element ComponentName="DocumentValidator" X="275" Y="350" Note=""/>
+                <Element ComponentName="IdentifiableProductInfo" X="100" Y="400" Note=""/>
+                <Element ComponentName="RepresentationController" X="275" Y="425" Note=""/>
+                <Element ComponentName="SerializedUndoManager" X="100" Y="475" Note=""/>
             </PositionMap>
             <EmbeddedRegistries/>
         </EmbededRegistry>
