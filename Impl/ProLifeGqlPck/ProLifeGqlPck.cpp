@@ -115,6 +115,11 @@ I_EXPORT_COMPONENT(
 		"Workspace Controller");
 
 I_EXPORT_COMPONENT(
+		CollectionExportController,
+		"Export of a table to a CSV or XLSX file",
+		"Collection Export Table Excel CSV");
+
+I_EXPORT_COMPONENT(
 		SoftwareController,
 		"Software controller",
 		"Software Controller");

@@ -12,7 +12,7 @@
         <Element ComponentName="AccountPermissions" X="625" Y="625" Note=""/>
         <Element ComponentName="CheckPermissionOr" X="175" Y="625" Note=""/>
         <Element ComponentName="CollectionCommands" X="1000" Y="225" Note=""/>
-        <Element ComponentName="CollectionCommandsController" X="848" Y="100" Note=""/>
+        <Element ComponentName="CollectionCommandsController" X="850" Y="100" Note=""/>
         <Element ComponentName="CollectionHeadersProvider" X="575" Y="475" Note=""/>
         <Element ComponentName="CustomerChangeGenerator" X="1000" Y="650" Note=""/>
         <Element ComponentName="CustomerCollectionController" X="600" Y="375" Note=""/>
@@ -20,8 +20,9 @@
         <Element ComponentName="GroupFilterParamJoiner" X="350" Y="275" Note=""/>
         <Element ComponentName="OperationContextController" X="1000" Y="575" Note=""/>
         <Element ComponentName="Revision" X="1100" Y="100" Note=""/>
-        <Element ComponentName="Share" X="1100" Y="250" Note=""/>
+        <Element ComponentName="Share" X="1250" Y="225" Note=""/>
         <Element ComponentName="StandardDocumentCommandsController" X="225" Y="100" Note=""/>
+        <Element ComponentName="ExportTable" X="1000" Y="350" Note=""/>
     </PositionMap>
     <EmbeddedRegistries/>
 </Acf>

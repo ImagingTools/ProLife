@@ -29,6 +29,7 @@
         <Element ComponentName="Permissions" X="525" Y="375" Note=""/>
         <Element ComponentName="SmtpMessageCreator" X="950" Y="700" Note=""/>
         <Element ComponentName="XmlFileSerializer" X="650" Y="275" Note=""/>
+        <Element ComponentName="BindingOperationContextController" X="775" Y="600" Note=""/>
     </PositionMap>
     <EmbeddedRegistries>
         <EmbededRegistry Id="DeviceCommands">
@@ -60,6 +61,8 @@
                 <Element ComponentName="Revision" X="1025" Y="425" Note=""/>
                 <Element ComponentName="StandardCollectionCommands" X="250" Y="275" Note=""/>
                 <Element ComponentName="TransferLicenses" X="1025" Y="600" Note=""/>
+                <Element ComponentName="ExportTable" X="1025" Y="250" Note=""/>
+                <Element ComponentName="Share" X="250" Y="425" Note=""/>
             </PositionMap>
             <EmbeddedRegistries/>
         </EmbededRegistry>

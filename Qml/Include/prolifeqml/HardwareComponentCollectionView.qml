@@ -129,4 +129,20 @@ RemoteCollectionView {
 			}
 		}
 	}
+
+	TableExportController {
+		id: tableExportController
+
+		collectionView: container
+	}
+
+	Connections {
+		target: container.commandsDelegate
+
+		function onCommandActivated(commandId){
+			if (commandId === tableExportController.exportCommandId){
+				tableExportController.exportTable()
+			}
+		}
+	}
 }

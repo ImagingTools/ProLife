@@ -3491,4 +3491,59 @@
         <translation>Невозможно удалить это ПО, потому что для него создан файл лицензии. Обратитесь к системному администратору.</translation>
     </message>
 </context>
+<context>
+    <name>TableExportController</name>
+    <message>
+        <source>In use</source>
+        <translation>Используется</translation>
+    </message>
+    <message>
+        <source>Paired</source>
+        <translation>Привязана</translation>
+    </message>
+    <message>
+        <source>Not paired</source>
+        <translation>Не привязана</translation>
+    </message>
+    <message>
+        <source>CSV files (*.csv)</source>
+        <translation>Файлы CSV (*.csv)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Все файлы (*)</translation>
+    </message>
+    <message>
+        <source>Excel files (*.xlsx)</source>
+        <translation>Файлы Excel (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Excel (XLSX)</source>
+        <translation>Excel (XLSX)</translation>
+    </message>
+    <message>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <source>The table could not be exported</source>
+        <translation>Не удалось экспортировать таблицу</translation>
+    </message>
+    <message>
+        <source>Only the first %1 rows were exported</source>
+        <translation>Экспорт ограничен первыми %1 строками</translation>
+    </message>
+    <message>
+        <source>Save the exported table</source>
+        <translation>Сохранить экспортированную таблицу</translation>
+    </message>
+    <message>
+        <source>The table was exported</source>
+        <translation>Таблица экспортирована</translation>
+    </message>
+    <message>
+        <source>The export file could not be saved</source>
+        <translation>Не удалось сохранить файл экспорта</translation>
+    </message>
+</context>
 </TS>

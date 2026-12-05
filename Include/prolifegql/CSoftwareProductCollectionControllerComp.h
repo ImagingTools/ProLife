@@ -6,6 +6,7 @@
 #include <imtauth/IUserActionManager.h>
 
 // ProLife includes
+#include <prolifegql/TCollectionExportProviderCompWrap.h>
 #include <prolifedata/IGroupFilterParamJoiner.h>
 #include <GeneratedFiles/prolifesdl/SDL/1.0/CPP/Licenses_fwd.h>
 
@@ -14,10 +15,10 @@ namespace prolifegql
 {
 
 
-class CSoftwareProductCollectionControllerComp: public  sdl::V1_0::prolife::CSoftwareProductCollectionControllerCompBase
+class CSoftwareProductCollectionControllerComp: public TCollectionExportProviderCompWrap<sdl::V1_0::prolife::CSoftwareProductCollectionControllerCompBase>
 {
 public:
-	typedef sdl::V1_0::prolife::CSoftwareProductCollectionControllerCompBase BaseClass;
+	typedef TCollectionExportProviderCompWrap<sdl::V1_0::prolife::CSoftwareProductCollectionControllerCompBase> BaseClass;
 
 	I_BEGIN_COMPONENT(CSoftwareProductCollectionControllerComp);
 		I_ASSIGN(m_orderCollectionCompPtr, "OrderCollection", "Order collection", true, "OrderCollection");
